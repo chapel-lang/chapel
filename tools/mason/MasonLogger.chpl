@@ -81,6 +81,8 @@ class MasonLogFormat: LogFormat {
     timestamp: dateTime, level: LogLevel,
     moduleName: string, routineName: string, lineNumber: int,
     loggerName: string, message: string): string {
+    if level == LogLevel.INFO then
+      return message;
     const paddedName = try! ("%<"+pad:string+"s").format(loggerName);
     return super.format(timestamp, level,
                         moduleName, routineName, lineNumber,
