@@ -412,12 +412,15 @@ private proc readField(ref field,
                        toml: borrowed Toml,
                        tomlField: string,
                        param fieldName: string,
-                       required: bool) throws {
+                       required: bool,
+                       default: ?defaultType = none) throws {
   if !toml.pathExists(tomlField) {
     if required then
       throw new MasonError("Manifest must contain required field: " +
                             tomlField);
     else
+      if defaultType != nothing then
+        field = default;
       return;
   }
   var value = toml![tomlField]!;
@@ -462,18 +465,20 @@ private proc readField(package: borrowed MasonPackage,
                        toml: borrowed Toml,
                        tomlField: string,
                        param fieldName: string,
-                       required: bool) throws {
+                       required: bool,
+                       default: ? = none) throws {
   var parentRef = package:borrowed Dependency;
   ref field = if Reflection.hasField(borrowed MasonPackage, fieldName)
                 then Reflection.getFieldRef(package, fieldName)
                 else Reflection.getFieldRef(parentRef, fieldName);
-  readField(field, toml, tomlField, fieldName, required);
+  readField(field, toml, tomlField, fieldName, required, default=default);
 }
 private proc readField(package: borrowed GitMasonPackage,
                        toml: borrowed Toml,
                        tomlField: string,
                        param fieldName: string,
-                       required: bool) throws {
+                       required: bool,
+                       default: ? = none) throws {
   var masonRef = package:borrowed MasonPackage;
   var parentRef = package:borrowed Dependency;
   ref field = if Reflection.hasField(borrowed GitMasonPackage, fieldName)
@@ -481,18 +486,19 @@ private proc readField(package: borrowed GitMasonPackage,
                 else if Reflection.hasField(borrowed MasonPackage, fieldName)
                       then Reflection.getFieldRef(masonRef, fieldName)
                       else Reflection.getFieldRef(parentRef, fieldName);
-  readField(field, toml, tomlField, fieldName, required);
+  readField(field, toml, tomlField, fieldName, required, default=default);
 }
 private proc readField(package: borrowed SystemDependency,
                        toml: borrowed Toml,
                        tomlField: string,
                        param fieldName: string,
-                       required: bool) throws {
+                       required: bool,
+                       default: ? = none) throws {
   var parentRef = package:borrowed Dependency;
   ref field = if Reflection.hasField(borrowed SystemDependency, fieldName)
                 then Reflection.getFieldRef(package, fieldName)
                 else Reflection.getFieldRef(parentRef, fieldName);
-  readField(field, toml, tomlField, fieldName, required);
+  readField(field, toml, tomlField, fieldName, required, default=default);
 }
 
 proc MasonPackage.fillFromManifest(
@@ -506,7 +512,8 @@ proc MasonPackage.fillFromManifest(
     readField(this, toml, "brick.name", "name", required=true);
     readField(this, toml, "brick.version", "version", required=true);
     readField(this, toml, "brick.chplVersion", "chplVersion", required=true);
-    readField(this, toml, "brick.license", "license", required=true);
+    readField(this, toml, "brick.license", "license",
+                            required=false, default="None");
     readField(this, toml, "brick.type", "pkgType", required=true);
   }
 
@@ -1347,7 +1354,7 @@ proc getMasonPackage(skipUpdate: bool,
   // if the lock file exists and is newer than the manifest
   // then read from the lock file
   var readFromLock = false;
-  if force || skipUpdate then
+  if !force || skipUpdate then
     readFromLock = true;
   else if lockPath.isFile() then
     readFromLock = getLastModified(lockPath) > getLastModified(tomlPath);
