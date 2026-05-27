@@ -229,7 +229,7 @@ proc cloneEnv(): map(string, string) {
     var i: int = 0;
     while environ[i] != nil {
       var entry = try! string.createCopyingBuffer(environ[i]);
-      var parts = entry.split('=', 2);
+      var parts = entry.split("=", 2);
       if parts.size == 2 {
         env.add(parts[0], parts[1]);
       } else if parts.size == 1 {

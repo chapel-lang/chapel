@@ -1,3 +1,24 @@
+/*
+ * Copyright 2020-2026 Hewlett Packard Enterprise Development LP
+ * Copyright 2004-2019 Cray Inc.
+ * Other additional copyright holders may be indicated within.
+ *
+ * The entirety of this work is licensed under the Apache License,
+ * Version 2.0 (the "License"); you may not use this file except
+ * in compliance with the License.
+ *
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/**/
 module Package {
 import List.list;
 import Map.map;
@@ -173,13 +194,15 @@ record packageExamples {
     var result = new packageExamples();
     result.specifiedInManifest = true;
 
-    result.examples = new list([x in toml["examples"]!.arr] example.fromToml(x!));
+    result.examples =
+      new list([x in toml["examples"]!.arr] example.fromToml(x!));
     log.debug("Parsed examples from manifest: ", result.examples);
     for k in toml.keys() {
       if k == "examples" then continue;
       const idx = result.findByName(k);
       if idx == -1 then
-        throw new MasonError("Unknown example '%s' specified in manifest".format(k));
+        throw new MasonError(
+          "Unknown example '%s' specified in manifest".format(k));
       result.examples[idx].getOptionsFromToml(toml[k]!);
     }
     log.debug("Parsed example options from manifest: ", result.examples);
@@ -1163,7 +1186,7 @@ record versionRange {
     then return new versionRange(this.low, MasonUtils.getChapelVersionInfo());
     else return this;
 }
-operator :(x: versionRange, type t: string): string do
+operator :(x: versionRange, type t: string): t do
   if x.isUnboundedUpper() then return x.low:string;
                           else return x.low:string + ".." + x.high:string;
 versionRange implements writeSerializable;

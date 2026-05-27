@@ -194,7 +194,7 @@ proc masonTest(args: [] string) throws {
     var package = Package.getMasonPackage(skipUpdate, show=false, force=false);
     var options = new BuildInfo.buildOptions();
     options.commandLineCompopts = compopts;
-    runTests(package, options, show, run, parallel, filter, skipUpdate);
+    runTests(package, options, show, run, parallel, filter);
   } catch e: MasonError {
     log.debugf("Got error '%s', falling back to basic test runner",
                 e.message());
@@ -226,8 +226,7 @@ proc masonTest(args: [] string) throws {
 
 private proc runTests(
   package: borrowed Package.MasonPackage, options: BuildInfo.buildOptions,
-  show: bool, run: bool, parallel: bool, filter: string,
-  skipUpdate: bool) throws {
+  show: bool, run: bool, parallel: bool, filter: string) throws {
 
   try! {
     const cwd = path.cwd();
