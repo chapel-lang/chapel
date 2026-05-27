@@ -65,7 +65,7 @@ proc buildProgram(
     const executable = package.getTargetExecutable(binLoc);
     const compopts = package.getBuildCmd(options);
     const cmd = getCompilationCmd(executable, compopts);
-    log.infof("Compiling [%s] target: %s\n",
+    log.infof("Compiling [%s] target: %s",
               if options.releaseMode then "release" else "debug", projectName);
     if compileSrc(executable, cmd) {
       log.info("Build Successful");
