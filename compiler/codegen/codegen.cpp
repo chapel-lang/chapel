@@ -404,12 +404,39 @@ genGlobalInt(const char* cname, int value, bool isHeader,
     globalInt->setConstant(isConstant);
     if (hidden)
       globalInt->setLinkage(llvm::GlobalValue::InternalLinkage);
+    info->lvt->addGlobalValue(cname, globalInt, GEN_PTR, false, dtInt[INT_SIZE_32]);
+#endif
+  }
+}
 
-    // Mark as dso_local so that references to it resolve within the program
-    // instead of using an indirect GOT lookup. A lookup can be hijacked by
-    // the value stored in 'libchpl.so'.
+// Like 'genGlobalInt' for 'CHPL_CACHE_REMOTE', except the LLVM global is
+// marked 'dso_local'.
+//
+// NOTE: The runtime still reads 'CHPL_CACHE_REMOTE' directly due to unresolved
+//       performance issues, so we cannot just mark it as hidden (it would not
+//       be in the exported symbol table and thus not visible to the dynamic
+//       linker when doing GOT lookups). Instead, mark it as 'dso_local' so
+//       that references within the program resolve directly rather than via
+//       an indirect GOT lookup, which can be hijacked by the value stored in
+//       'libchpl.so'. Nothing extra is needed for the C backend, as values
+//       are marked as 'dso_local' by default there.
+static void genChplCacheRemote(bool isHeader) {
+  GenInfo* info = gGenInfo;
+  const char* cname = "CHPL_CACHE_REMOTE";
+  const int value = fCacheRemote;
+  if( info->cfile ) {
+    if(isHeader)
+      fprintf(info->cfile, "extern const int %s;\n", cname);
+    else
+    fprintf(info->cfile, "const int %s = %d;\n", cname, value);
+  } else {
+#ifdef HAVE_LLVM
+    llvm::GlobalVariable *globalInt = llvm::cast<llvm::GlobalVariable>(
+        info->module->getOrInsertGlobal(
+          cname, llvm::IntegerType::getInt32Ty(info->module->getContext())));
+    globalInt->setInitializer(info->irBuilder->getInt32(value));
+    globalInt->setConstant(true);
     globalInt->setDSOLocal(true);
-
     info->lvt->addGlobalValue(cname, globalInt, GEN_PTR, false, dtInt[INT_SIZE_32]);
 #endif
   }
@@ -1522,7 +1549,7 @@ static void genConfigGlobalsAndAbout(bool isHeader) {
   genGlobalString("CHPL_HOME", CHPL_HOME.c_str(), isHeader);
 
   genGlobalInt("CHPL_STACK_CHECKS", !fNoStackChecks, isHeader);
-  genGlobalInt("CHPL_CACHE_REMOTE", fCacheRemote, isHeader);
+  genChplCacheRemote(isHeader);
   genGlobalInt("CHPL_INTERLEAVE_MEM", fEnableMemInterleaving, isHeader);
 
   for (const auto& env: envMap) {
