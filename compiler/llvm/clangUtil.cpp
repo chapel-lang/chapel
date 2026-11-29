@@ -5088,12 +5088,34 @@ static void linkGpuDeviceLibraries() {
       linkBitCodeFile(determineOclcVersionLib(libPath, gpuArch).c_str());
     }
 
-    // here, we are hard coding _400.bc. In all systems where we see the need
-    // for this, there's also _500.bc. We need to investigate the difference
-    // between the two (version 4.0.0 vs 5.0.0 of something?) and understand
-    // what this library does (is oclc short for OpenCL something?). 400 seems
-    // to work for now and I haven't tried what happens with 500.
-    std::string oclcAbiVersionLibPath = libPath + "/oclc_abi_version_400.bc";
+    // oclc_abi_version_<N>.bc defines __oclc_ABI_version, which the device
+    // libraries use to locate implicit kernel arguments (e.g. the hostcall
+    // buffer used by printf). It must match the module's code object version,
+    // as clang does, or such code reads the wrong implicit-argument slot.
+    // Fall back to 400 if there is no flag or no matching library.
+    int abiVersion = 400;
+    bool abiVersionFromModule = false;
+    if (auto* md = llvm::mdconst::dyn_extract_or_null<llvm::ConstantInt>(
+            info->module->getModuleFlag("amdhsa_code_object_version"))) {
+      abiVersion = md->getZExtValue();
+      abiVersionFromModule = true;
+    }
+    if (!abiVersionFromModule) {
+      USR_WARN("could not determine the code object version of the GPU "
+               "module; falling back to ABI version 400, so device code that "
+               "uses implicit kernel arguments (e.g. printf) may fail");
+    }
+    std::string oclcAbiVersionLibPath =
+        libPath + "/oclc_abi_version_" + std::to_string(abiVersion) + ".bc";
+    if (!std::ifstream(oclcAbiVersionLibPath).good()) {
+      if (abiVersion != 400) {
+        USR_WARN("could not find '%s' to match code object version %d; "
+                 "falling back to ABI version 400, so device code that "
+                 "uses implicit kernel arguments (e.g. printf) may fail",
+                 oclcAbiVersionLibPath.c_str(), abiVersion);
+      }
+      oclcAbiVersionLibPath = libPath + "/oclc_abi_version_400.bc";
+    }
     std::ifstream file(oclcAbiVersionLibPath);
     if(file.good()) {
       linkBitCodeFile(oclcAbiVersionLibPath.c_str());
