@@ -36,7 +36,17 @@ with open(genfile, 'w') as f:
 runtime_path_cmd = [printchplenv, '--runtime', '--path']
 runtime_path = subprocess.Popen(runtime_path_cmd, stdout=subprocess.PIPE).communicate()[0].decode()
 runtime_path = runtime_path.strip()
-gen_env_f = os.path.join(chpl_home, 'build', 'runtime', runtime_path, 'include', 'chpl-env-gen.h')
+gen_env_f = os.path.join(chpl_home, 'runtime', 'include', 'gen', runtime_path, 'chpl-env-gen.h')
 
 here_gen_env_f = os.path.join(os.path.dirname(__file__), 'chpl-env-gen.h')
+
+# The test harness ignores this script's exit status, so if the header is
+# missing, emit an '#error' into the generated file to make the compile fail.
+# Otherwise the test could silently pass against some other 'chpl-env-gen.h'
+# found on the include path.
+if not os.path.isfile(gen_env_f):
+    with open(genfile, 'a') as f:
+        f.write('#error "chpl-env-gen.h not found at %s"\n'%(gen_env_f))
+    sys.exit('error: chpl-env-gen.h not found at %s' % gen_env_f)
+
 shutil.copyfile(gen_env_f, here_gen_env_f)
