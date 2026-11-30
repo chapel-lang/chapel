@@ -1,4 +1,4 @@
-LAST UPDATED: 2026-05-14
+LAST UPDATED: 2026-11-30
 
 x means reached end of life
 - means end of life soon
@@ -21,7 +21,7 @@ x 3.17  EOL 2024-11-22
 x 3.18  EOL 2025-05-09
 x 3.19  EOL 2025-11-01
 x 3.20  EOL 2026-04-01
-  3.21  EOL 2026-11-01
+x 3.21  EOL 2026-11-01
   3.22  EOL 2027-05-01
   3.23  EOL 2027-11-01
   3.24  EOL 2028-06-01
@@ -29,7 +29,8 @@ x 3.20  EOL 2026-04-01
 Amazon Linux
        -- see https://docs.aws.amazon.com/linux/al2022/ug/release-cadence.html
        -- which has 2 years of standard support, 3 of maintenance
-       -- No new version of Amazon Linux in 2025/26 (last checked 2025-12-01)
+       -- Amazon Linux 2027 has been in public preview since Sep 2026, not yet GA
+          (last checked 2026-11-30)
 x 2    EOL June 30, 2026
 x 2022 was renamed to 2023 in March 2023
   2023 EOL June 30, 2029
@@ -81,9 +82,9 @@ x 39 EOL Nov 2024
 x 40 EOL May 2025
 x 41 EOL Nov 2025
 x 42 EOL May 2026
-  43 EOL Dec 2026
+x 43 EOL Dec 2026
   44 EOL Jun 2027
-  45 release Oct 2026
+  45 EOL Dec 2027
   46 release Apr 2027
 
 FreeBSD -- see https://www.freebsd.org/security/unsupported.html (unsupported releases)
@@ -115,11 +116,11 @@ x 13.3 EOL Dec 2024
 x 14.0 EOL Sep 2024
 x 14.1 EOL Mar 2025
 x 13.4 EOL Jun 2025
-x 13.5 EOL Apr 2026 (still tested)
+x 13.5 EOL Apr 2026
 x 14.2 EOL Sep 2025
-x 14.3 EOL Jun 2026 (still tested)
+x 14.3 EOL Jun 2026
 x 15.0 EOL Sep 2026
-  14.4 EOL Dec 2026
+  14.4 EOL Dec 2026 (not tested)
   15.1 EOL Mar 2027 (tested)
   14.5 EOL Jun 2027 (tested)
 
@@ -138,6 +139,7 @@ x 15.4 EOL Nov 2023
 x 15.5 EOL Dec 2024
 x 15.6 EOL Apr 2026
   16.0 EOL Oct 2027
+  16.1 EOL Nov 2028
 
 Rocky Linux -- see https://wiki.rockylinux.org/rocky/version/
             -- and https://hub.docker.com/r/rockylinux/rockylinux
@@ -179,4 +181,4 @@ x 23.10 "Mantic Minotaur"   EOL Jul 2024
 x 24.10 "Oracular Oriole"   EOL Jul 2025
 x 25.04 "Plucky Puffin"     EOL Jan 2026
 x 25.10 "Questing Quokka"   EOL Jul 2026
-  26.10 "Stonking Stingray" (releasing Oct 2026)
+  26.10 "Stonking Stingray" EOL Jul 2027

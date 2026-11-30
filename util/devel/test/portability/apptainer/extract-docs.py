@@ -85,6 +85,8 @@ def title(name):
         name = '25.10 "Questing Quokka"'
     if name == "Resolute":
         name = '26.04 "Resolute Raccoon"'
+    if name == "Stonking":
+        name = '26.10 "Stonking Stingray"'
     return name
 
 
