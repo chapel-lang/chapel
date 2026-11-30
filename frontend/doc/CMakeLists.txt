@@ -20,7 +20,8 @@
 # Require Doxygen version 1.8.17 or newer
 #  * observed problems with 1.8.13 and 1.8.14
 #  * 1.8.17 is used in Ubuntu 20.04 LTS and seems to work
-find_package(Doxygen 1.8.17)
+set(DOXYGEN_MIN_VERSION 1.8.17)
+find_package(Doxygen ${DOXYGEN_MIN_VERSION} QUIET)
 
 if(DOXYGEN_FOUND)
   # doxygen config-file settings can be set here by prefixing with DOXYGEN_
@@ -55,5 +56,5 @@ if(DOXYGEN_FOUND)
 else(DOXYGEN_FOUND)
   add_custom_target(api-docs
                     COMMAND echo "doxygen missing" && exit 1
-                    COMMENT "could not find doxygen -- is it installed?")
+                    COMMENT "could not find doxygen >= ${DOXYGEN_MIN_VERSION} -- is it installed?")
 endif(DOXYGEN_FOUND)
