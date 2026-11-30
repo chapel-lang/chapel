@@ -903,6 +903,36 @@ struct ConstructNullPointer : public ConstructDIType {
   }
 };
 
+struct ConstructFunctionType : public ConstructDIType {
+  bool shouldConstruct(DebugData* debugData, llvm::Type* llvmImplType, Type* chplType) const override {
+    return toFunctionType(chplType) != nullptr;
+  }
+  llvm::DIType* getDIType(DebugData* debugData, llvm::Type* llvmImplType, Type* chplType) const override {
+    auto ft = toFunctionType(chplType);
+
+    // Wide procedures are represented as a 64-bit index.
+    // TODO: Should we issue an LLVM call such as 'createBasicType' here
+    //       (e.g., to give the type its own name) instead of just reusing
+    //       the debug info for 'int(64)'?
+    if (ft->isWide()) return debugData->getType(dtInt[INT_SIZE_64]);
+
+    // Local procedures are represented as a pointer. Describe them as a
+    // pointer with no pointee type (i.e., 'void*'), which mirrors how a
+    // 'c_ptr(void)' is handled by 'constructTypeForPointer'.
+    // TODO: Generate debug info for the procedure's signature.
+    auto DIB = dibuilder(chplType);
+    const llvm::DataLayout& layout = gGenInfo->module->getDataLayout();
+    const char* name = chplType->symbol->name;
+
+    return DIB->createPointerType(
+      nullptr,
+      layout.getPointerSizeInBits(llvmImplType->getPointerAddressSpace()),
+      0, /* alignment */
+      chpl::empty,
+      name);
+  }
+};
+
 struct ConstructExternPrimitive : public ConstructDIType {
   bool shouldConstruct(DebugData* debugData, llvm::Type* llvmImplType, Type* chplType) const override {
     return toPrimitiveType(chplType) != nullptr && chplType->symbol->hasFlag(FLAG_EXTERN);
@@ -974,6 +1004,7 @@ struct ConstructExternPrimitive : public ConstructDIType {
   V(ConstructCArray) \
   V(ConstructStringC) \
   V(ConstructNullPointer) \
+  V(ConstructFunctionType) \
   V(ConstructExternPrimitive)
 
 #define KNOWN_TYPES_ENTRY(Builder) \
