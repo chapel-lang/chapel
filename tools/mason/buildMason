@@ -57,9 +57,9 @@ if [ "$chpl_sanitize" == "undefined" ]; then
   # with ubsan, we need to disable licm to avoid false positives
   COMPOPTS="$COMPOPTS --no-loop-invariant-code-motion"
 fi
-ALL_COMPOPTS="$PRE_COMPOPTS $COMPOPTS $POST_COMPOPTS"
+ALL_COMPOPTS="$PRE_COMPOPTS $COMPOPTS $POST_COMPOPTS $EXTRA_COMPOPTS"
 
-COMMAND="$CHPL_COMPILER $ALL_COMPOPTS Mason.chpl -o $outputFile"
+COMMAND="$CHPL_COMPILER $ALL_COMPOPTS Mason.chpl -o $OUTFILE"
 echo "Building Mason: $COMMAND"
 
 if ! $COMMAND; then

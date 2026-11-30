@@ -182,7 +182,7 @@ chplvis: FORCE
 	cd tools/chplvis && $(MAKE) && $(MAKE) install
 
 mason: compiler chpldoc notcompiler FORCE
-	cd tools/mason && $(MAKE) && $(MAKE) install
+	cd tools/mason && $(MAKE)
 
 protoc-gen-chpl: chpldoc notcompiler FORCE
 	cd tools/protoc-gen-chpl && $(MAKE) && $(MAKE) install
