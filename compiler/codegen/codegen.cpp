@@ -409,9 +409,6 @@ genGlobalInt(const char* cname, int value, bool isHeader,
   }
 }
 
-// Like 'genGlobalInt' for 'CHPL_CACHE_REMOTE', except the LLVM global is
-// marked 'dso_local'.
-//
 // NOTE: The runtime still reads 'CHPL_CACHE_REMOTE' directly due to unresolved
 //       performance issues, so we cannot just mark it as hidden (it would not
 //       be in the exported symbol table and thus not visible to the dynamic
@@ -421,25 +418,17 @@ genGlobalInt(const char* cname, int value, bool isHeader,
 //       'libchpl.so'. Nothing extra is needed for the C backend, as values
 //       are marked as 'dso_local' by default there.
 static void genChplCacheRemote(bool isHeader) {
-  GenInfo* info = gGenInfo;
   const char* cname = "CHPL_CACHE_REMOTE";
-  const int value = fCacheRemote;
-  if( info->cfile ) {
-    if(isHeader)
-      fprintf(info->cfile, "extern const int %s;\n", cname);
-    else
-    fprintf(info->cfile, "const int %s = %d;\n", cname, value);
-  } else {
+  genGlobalInt(cname, fCacheRemote, isHeader);
+
 #ifdef HAVE_LLVM
-    llvm::GlobalVariable *globalInt = llvm::cast<llvm::GlobalVariable>(
-        info->module->getOrInsertGlobal(
-          cname, llvm::IntegerType::getInt32Ty(info->module->getContext())));
-    globalInt->setInitializer(info->irBuilder->getInt32(value));
-    globalInt->setConstant(true);
+  GenInfo* info = gGenInfo;
+  if (!info->cfile) {
+    auto globalInt = info->module->getNamedGlobal(cname);
+    INT_ASSERT(globalInt);
     globalInt->setDSOLocal(true);
-    info->lvt->addGlobalValue(cname, globalInt, GEN_PTR, false, dtInt[INT_SIZE_32]);
-#endif
   }
+#endif
 }
 
 void codegenGlobalInt64(const char* cname, int64_t value, bool isHeader,
