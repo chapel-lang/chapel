@@ -79,6 +79,18 @@ cat chapel.rb
 
 # Test if homebrew install using the chapel formula works.
 
+# Update Homebrew itself
+RETRIES=10
+until brew update; do
+  if [ $RETRIES -le 0 ]; then
+    log_error "Failed to update Homebrew after multiple attempts."
+    exit 1
+  fi
+  log_info "Retrying brew update... Attempts left: $RETRIES"
+  RETRIES=$((RETRIES - 1))
+  sleep 5
+done
+
 # update homebrew packages
 # we retry to install in case of either network issues or the error
 # "Error: File exists", this happens somewhat frequently and just
