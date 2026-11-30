@@ -32,19 +32,18 @@ endif
 unexport CHPL_MAKE_CHPLENV_CACHE
 
 override CHPL_COMPILER ?= $(CHPL_BIN_DIR)/chpl
-outputFile=$(CHPL_BIN_DIR)/mason
+override MASON_OUTFILE ?= $(CHPL_BIN_DIR)/mason
+override MASON_COMPOPTS ?=
 
 MASON_SOURCES=*.chpl
 
 .PHONY: all mason install deps tarball-prep clean clean-deps clobber FORCE
-all: $(outputFile) FORCE
+all: $(MASON_OUTFILE) FORCE
 
-install: $(outputFile) FORCE
-
-$(outputFile): $(MASON_SOURCES) buildMason
+$(MASON_OUTFILE): $(MASON_SOURCES) buildMason
 	@$(MAKE) deps
 	@echo "Building Mason..."
-	@CHPL_COMPILER=$(CHPL_COMPILER) outputFile=$(outputFile) DEBUG=$(DEBUG) ./buildMason
+	@CHPL_COMPILER=$(CHPL_COMPILER) OUTFILE=$(MASON_OUTFILE) EXTRA_COMPOPTS="$(MASON_COMPOPTS)" DEBUG=$(DEBUG) ./buildMason
 
 deps: pullMasonDeps
 	@echo "Pulling Mason dependencies..."
@@ -57,7 +56,7 @@ tarball-prep: FORCE
 
 clean: FORCE
 	@echo "Removing Mason..."
-	rm -f $(outputFile)
+	rm -f $(MASON_OUTFILE)
 
 clean-deps: FORCE
 	@echo "Removing Mason dependencies..."
