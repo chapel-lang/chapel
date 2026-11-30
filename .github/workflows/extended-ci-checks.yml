@@ -390,6 +390,8 @@ jobs:
           sudo $set_var ./llvm.sh "${{ matrix.llvm_version }}" all
 
           echo "CHPL_LLVM_CONFIG=$(which llvm-config-${{ matrix.llvm_version }})" >> "$GITHUB_ENV"
+          echo "CHPL_LLVM=system" >> "$GITHUB_ENV"
+          echo "CHPL_TARGET_COMPILER=${{ matrix.target_compiler }}" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -411,14 +413,35 @@ jobs:
             echo "Expected Version: ${{ matrix.llvm_version }} Actual Version: $llvm_version"
             exit 2
           fi
+          # make sure Chapel picked it up too
+          llvm_version_chapel=$(./util/chplenv/chpl_llvm.py --llvmversion)
+          if [ "$llvm_version_chapel" != "$llvm_version" ]; then
+            echo "Chapel picked up wrong LLVM version"
+            echo "Expected Version: $llvm_version Actual Version: $llvm_version_chapel"
+            exit 2
+          fi
+
+          # check that CHPL_TARGET_CC and CHPL_TARGET_CXX report the correct version
+          target_cc=$(./util/chplenv/util/chplenv/chpl_compiler.py --cc --compiler-only)
+          target_cxx=$(./util/chplenv/util/chplenv/chpl_compiler.py --cxx --compiler-only)
+          target_cc_version=$($target_cc -dumpversion)
+          target_cxx_version=$($target_cxx -dumpversion)
+          target_cc_version_major=$(cut -d. -f1 <<< "$target_cc_version")
+          target_cxx_version_major=$(cut -d. -f1 <<< "$target_cxx_version")
+          if [ "$target_cc_version_major" != "$llvm_version_major" ]; then
+            echo "Target CC picked up wrong version"
+            echo "Expected Version: $llvm_version_major Actual Version: $target_cc_version_major"
+            exit 2
+          fi
+          if [ "$target_cxx_version_major" != "$llvm_version_major" ]; then
+            echo "Target CXX picked up wrong version"
+            echo "Expected Version: $llvm_version_major Actual Version: $target_cxx_version_major"
+            exit 2
+          fi
+
       - name: Compile Chapel (target compiler=${{ matrix.target_compiler }}) and run tests
         uses: ./.github/actions/build-and-test-chapel # zizmor: ignore[self-repository] -- $/ fails to unpack this repo's dangling symlinks: actions/runner#4626
-        env:
-          TARGET_COMPILER: ${{ matrix.target_compiler }}
         with:
-          setup: |
-            export CHPL_LLVM=system
-            export CHPL_TARGET_COMPILER="$TARGET_COMPILER"
           test-paths: ${{ matrix.target_compiler == 'llvm' && 'test/release/examples test/llvm' || 'test/release/examples' }}
 
   build-linuxbrew:
