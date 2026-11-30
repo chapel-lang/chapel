@@ -5093,32 +5093,24 @@ static void linkGpuDeviceLibraries() {
     // buffer used by printf). It must match the module's code object version,
     // as clang does, or such code reads the wrong implicit-argument slot.
     // Fall back to 400 if there is no flag or no matching library.
-    int abiVersion = 400;
-    bool abiVersionFromModule = false;
+    const std::string fallbackLib = libPath + "/oclc_abi_version_400.bc";
+    std::string abiLib;
     if (auto* md = llvm::mdconst::dyn_extract_or_null<llvm::ConstantInt>(
             info->module->getModuleFlag("amdhsa_code_object_version"))) {
-      abiVersion = md->getZExtValue();
-      abiVersionFromModule = true;
+      abiLib = libPath + "/oclc_abi_version_" +
+               std::to_string(md->getZExtValue()) + ".bc";
     }
-    if (!abiVersionFromModule) {
-      USR_WARN("could not determine the code object version of the GPU "
-               "module; falling back to ABI version 400, so device code that "
-               "uses implicit kernel arguments (e.g. printf) may fail");
+    if (abiLib.empty() ||
+        (abiLib != fallbackLib && !std::ifstream(abiLib).good())) {
+      USR_WARN("could not find an oclc ABI library matching the code object "
+               "version of the GPU module; falling back to ABI version 400, "
+               "so device code that uses implicit kernel arguments "
+               "(e.g. printf) may fail");
+      abiLib = fallbackLib;
     }
-    std::string oclcAbiVersionLibPath =
-        libPath + "/oclc_abi_version_" + std::to_string(abiVersion) + ".bc";
-    if (!std::ifstream(oclcAbiVersionLibPath).good()) {
-      if (abiVersion != 400) {
-        USR_WARN("could not find '%s' to match code object version %d; "
-                 "falling back to ABI version 400, so device code that "
-                 "uses implicit kernel arguments (e.g. printf) may fail",
-                 oclcAbiVersionLibPath.c_str(), abiVersion);
-      }
-      oclcAbiVersionLibPath = libPath + "/oclc_abi_version_400.bc";
-    }
-    std::ifstream file(oclcAbiVersionLibPath);
+    std::ifstream file(abiLib);
     if(file.good()) {
-      linkBitCodeFile(oclcAbiVersionLibPath.c_str());
+      linkBitCodeFile(abiLib.c_str());
     }
 
   }
