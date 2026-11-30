@@ -119,7 +119,7 @@ jobs:
             failed_jobs_text+="$(jq -r --argjson id "$id" '.[] | select(.id == $id) | {html_url, name, first_bad_step: ([.steps[] | select(.conclusion != "success" and .conclusion != "skipped")] | first).name} | "- [\(.name)](\(.html_url)), step: \"\(.first_bad_step)\""' failed_jobs.json)
           "
             if gh_retry annotations.json api --paginate "/repos/${{ github.repository }}/check-runs/$id/annotations?per_page=100" &&
-               annotations=$(jq -s -r 'add // [] | .[] | "  - **\(.annotation_level)**: \(.message | gsub("[\\r\\n]+"; " "))"' annotations.json); then
+               annotations=$(jq -s -r 'add // [] | .[] | select(.message | test("^Process completed with exit code [0-9]+\\.?$") | not) | "  - **\(.annotation_level)**: \(.message | gsub("[\\r\\n]+"; " "))"' annotations.json); then
               if [[ -n "$annotations" ]]; then
                 failed_jobs_text+="$annotations
           "
