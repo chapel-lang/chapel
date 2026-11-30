@@ -31,11 +31,11 @@ __docker_image_from_os() {
     "amzn2023")
     docker_image_base="amazonlinux:2023"
     ;;
-    "fc43")
-    docker_image_base="fedora:43"
-    ;;
     "fc44")
     docker_image_base="fedora:44"
+    ;;
+    "fc45")
+    docker_image_base="fedora:45"
     ;;
     "el10")
     docker_image_base="almalinux:10"
