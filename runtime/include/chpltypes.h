@@ -264,18 +264,16 @@ static inline _complex128 _chpl_complex128(_real64 re, _real64 im) {
 // don't seem to use this routine anyway.
 #if defined(CMPLX) && !defined(__cplusplus)
   return CMPLX(re, im);
-#else
-#ifndef CHPL_DONT_USE_CMPLX_PTR_ALIASING
-#define cmplx_re64(c) (((double *)&(c))[0])
-#define cmplx_im64(c) (((double *)&(c))[1])
+#elif defined(CHPL_USE_CMPLX_EXTRACT_EXTENSIONS)
   _complex128 val;
-  cmplx_re64(val) = re;
-  cmplx_im64(val) = im;
+  __real__ val = re;
+  __imag__ val = im;
   return val;
 #else
-  // This can generate bad values in the face of inf/nan values
-  return re + im*_Complex_I;
-#endif
+  const _real64 parts[2] = {re, im};
+  _complex128 val;
+  memcpy(&val, parts, sizeof(val));
+  return val;
 #endif
 }
 
@@ -286,32 +284,46 @@ static inline _complex64 _chpl_complex64(_real32 re, _real32 im) {
 // don't seem to use this routine anyway.
 #if defined(CMPLXF) && !defined(__cplusplus)
   return CMPLXF(re, im);
-#else
-#ifndef CHPL_DONT_USE_CMPLX_PTR_ALIASING
-#define cmplx_re32(c) (((float *)&(c))[0])
-#define cmplx_im32(c) (((float *)&(c))[1])
+#elif defined(CHPL_USE_CMPLX_EXTRACT_EXTENSIONS)
   _complex64 val;
-  cmplx_re32(val) = re;
-  cmplx_im32(val) = im;
+  __real__ val = re;
+  __imag__ val = im;
   return val;
 #else
-  // This can generate bad values in the face of inf/nan values
-  return re + im*_Complex_I;
-#endif
+  const _real32 parts[2] = {re, im};
+  _complex64 val;
+  memcpy(&val, parts, sizeof(val));
+  return val;
 #endif
 }
 
 static inline _real64* complex128GetRealRef(_complex128* cplx) {
+#ifdef CHPL_USE_CMPLX_EXTRACT_EXTENSIONS
+  return &(__real__ *cplx);
+#else
   return ((_real64*)cplx) + 0;
+#endif
 }
 static inline _real64* complex128GetImagRef(_complex128* cplx) {
+#ifdef CHPL_USE_CMPLX_EXTRACT_EXTENSIONS
+  return &(__imag__ *cplx);
+#else
   return ((_real64*)cplx) + 1;
+#endif
 }
 static inline _real32* complex64GetRealRef(_complex64* cplx) {
+#ifdef CHPL_USE_CMPLX_EXTRACT_EXTENSIONS
+  return &(__real__ *cplx);
+#else
   return ((_real32*)cplx) + 0;
+#endif
 }
 static inline _real32* complex64GetImagRef(_complex64* cplx) {
+#ifdef CHPL_USE_CMPLX_EXTRACT_EXTENSIONS
+  return &(__imag__ *cplx);
+#else
   return ((_real32*)cplx) + 1;
+#endif
 }
 
 /* 128 bit complex operators for LLVM use */

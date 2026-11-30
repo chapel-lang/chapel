@@ -20,6 +20,7 @@
 #include "complex-support.h"
 
 #include <complex.h>
+#include <string.h>
 
 static double complex makeDoubleComplex(double re, double im) {
   // Some test environments don't have a working CMPLX
@@ -27,17 +28,10 @@ static double complex makeDoubleComplex(double re, double im) {
 #if defined(CMPLX)
   return CMPLX(re, im);
 #else
-#ifndef CHPL_DONT_USE_CMPLX_PTR_ALIASING
-#define cmplx_re64(c) (((double *)&(c))[0])
-#define cmplx_im64(c) (((double *)&(c))[1])
+  const double parts[2] = {re, im};
   double complex val;
-  cmplx_re64(val) = re;
-  cmplx_im64(val) = im;
+  memcpy(&val, parts, sizeof(val));
   return val;
-#else
-  // This can generate bad values in the face of inf/nan values
-  return re + im*_Complex_I;
-#endif
 #endif
 }
 
@@ -47,17 +41,10 @@ static float complex makeFloatComplex(float re, float im) {
 #if defined(CMPLXF)
   return CMPLXF(re, im);
 #else
-#ifndef CHPL_DONT_USE_CMPLX_PTR_ALIASING
-#define cmplx_re32(c) (((float *)&(c))[0])
-#define cmplx_im32(c) (((float *)&(c))[1])
+  const float parts[2] = {re, im};
   float complex val;
-  cmplx_re32(val) = re;
-  cmplx_im32(val) = im;
+  memcpy(&val, parts, sizeof(val));
   return val;
-#else
-  // This can generate bad values in the face of inf/nan values
-  return re + im*_Complex_I;
-#endif
 #endif
 }
 

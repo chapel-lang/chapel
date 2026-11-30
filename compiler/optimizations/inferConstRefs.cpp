@@ -270,6 +270,7 @@ static bool isSafeRefPrimitive(SymExpr* use) {
     case PRIM_POW:
     case PRIM_MIN:
     case PRIM_MAX:
+    case PRIM_BUILD_COMPLEX:
     case PRIM_CHECK_NIL:
     case PRIM_LOCAL_CHECK:
     case PRIM_PTR_EQUAL:

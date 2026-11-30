@@ -61,6 +61,9 @@ ifeq ($(COMP_GEN_FLOAT_OPT), 1)
   MAKE_COMP_GEN_CFLAGS += $(FAST_FLOAT_GEN_CFLAGS)
 endif
 
+# Set by the compiler check in Makefile.runtime.include
+MAKE_COMP_GEN_CFLAGS += $(CMPLX_EXTRACT_EXTENSIONS_DEFS)
+
 # Note the related GEN_CFLAGS and GEN_LFLAGS.
 # These are also used when compiling the generated code, but
 # unlike the below, they come from the Makefiles here

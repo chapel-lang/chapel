@@ -1088,7 +1088,7 @@ primBuildComplex(Context* context, const CallInfo& ci) {
   auto actual1BW = actual1R ? actual1R->bitwidth() : (actual1I ? actual1I->bitwidth() : 0);
   if (actual0BW != 0 && actual1BW != 0 && actual0BW == actual1BW) {
     int BW = actual0BW * 2;
-    ret = QualifiedType(QualifiedType::REF, ComplexType::get(context, BW));
+    ret = QualifiedType(QualifiedType::CONST_VAR, ComplexType::get(context, BW));
   }
   return ret;
 }
