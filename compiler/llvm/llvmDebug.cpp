@@ -904,10 +904,14 @@ struct ConstructNullPointer : public ConstructDIType {
 };
 
 struct ConstructFunctionType : public ConstructDIType {
-  bool shouldConstruct(DebugData* debugData, llvm::Type* llvmImplType, Type* chplType) const override {
+  bool shouldConstruct(DebugData* debugData,
+                       llvm::Type* llvmImplType,
+                       Type* chplType) const override {
     return toFunctionType(chplType) != nullptr;
   }
-  llvm::DIType* getDIType(DebugData* debugData, llvm::Type* llvmImplType, Type* chplType) const override {
+  llvm::DIType* getDIType(DebugData* debugData,
+                          llvm::Type* llvmImplType,
+                          Type* chplType) const override {
     auto ft = toFunctionType(chplType);
     auto DIB = dibuilder(chplType);
     const llvm::DataLayout& layout = gGenInfo->module->getDataLayout();
