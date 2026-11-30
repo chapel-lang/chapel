@@ -909,21 +909,25 @@ struct ConstructFunctionType : public ConstructDIType {
   }
   llvm::DIType* getDIType(DebugData* debugData, llvm::Type* llvmImplType, Type* chplType) const override {
     auto ft = toFunctionType(chplType);
+    auto DIB = dibuilder(chplType);
+    const llvm::DataLayout& layout = gGenInfo->module->getDataLayout();
+    const char* name = chplType->symbol->name;
 
-    // Wide procedures are represented as a 64-bit index.
-    // TODO: Should we issue an LLVM call such as 'createBasicType' here
-    //       (e.g., to give the type its own name) instead of just reusing
-    //       the debug info for 'int(64)'?
-    if (ft->isWide()) return debugData->getType(dtInt[INT_SIZE_64]);
+    // Wide procedures are represented as a 64-bit index. Describe them as
+    // an unsigned integer named after the procedure type, which mirrors how
+    // integer types are handled by 'constructType'.
+    if (ft->isWide()) {
+      // TODO: LLDB displays this as 'unsigned long' instead of using the
+      //       name of the procedure type.
+      return DIB->createBasicType(name,
+                                  layout.getTypeSizeInBits(llvmImplType),
+                                  llvm::dwarf::DW_ATE_unsigned);
+    }
 
     // Local procedures are represented as a pointer. Describe them as a
     // pointer with no pointee type (i.e., 'void*'), which mirrors how a
     // 'c_ptr(void)' is handled by 'constructTypeForPointer'.
     // TODO: Generate debug info for the procedure's signature.
-    auto DIB = dibuilder(chplType);
-    const llvm::DataLayout& layout = gGenInfo->module->getDataLayout();
-    const char* name = chplType->symbol->name;
-
     return DIB->createPointerType(
       nullptr,
       layout.getPointerSizeInBits(llvmImplType->getPointerAddressSpace()),
