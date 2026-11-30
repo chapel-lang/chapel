@@ -415,7 +415,7 @@ jobs:
           fi
           # make sure Chapel picked it up too
           llvm_version_chapel=$(./util/chplenv/chpl_llvm.py --llvm-version)
-          if [ "$llvm_version_chapel" != "$llvm_version" ]; then
+          if [ "$llvm_version_chapel" != "$llvm_version_major" ]; then
             echo "Chapel picked up wrong LLVM version"
             echo "Expected Version: $llvm_version Actual Version: $llvm_version_chapel"
             exit 2
