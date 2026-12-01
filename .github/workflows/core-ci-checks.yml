@@ -694,7 +694,6 @@ jobs:
         run: |
           git diff --exit-code "$PACKAGING_TABLE_FILE"
 
-
   test-slurm:
     name: Test slurm launcher (${{ matrix.comm }})
     runs-on: ubuntu-latest
@@ -798,7 +797,7 @@ jobs:
               export SLURM_MPI_TYPE=none
             fi
           start-test-args: --max-locales 4
-          start-paths: test/release/examples test/runtime/configMatters test/multilocale
+          test-paths: test/release/examples test/runtime/configMatters test/multilocale
           parallel: "false"
       - name: Show Slurm diagnostics
         if: ${{ failure() && steps.start-slurm.outcome != 'skipped' && steps.start-slurm.outcome != '' }}
