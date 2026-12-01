@@ -424,22 +424,23 @@ jobs:
           fi
 
           # check that CHPL_TARGET_CC and CHPL_TARGET_CXX report the correct version
-          target_cc=$(./util/chplenv/chpl_compiler.py --cc --compiler-only)
-          target_cxx=$(./util/chplenv/chpl_compiler.py --cxx --compiler-only)
-          target_cc_version=$($target_cc -dumpversion)
-          target_cxx_version=$($target_cxx -dumpversion)
-          target_cc_version_major=$(cut -d. -f1 <<< "$target_cc_version")
-          target_cxx_version_major=$(cut -d. -f1 <<< "$target_cxx_version")
-          if [ "$target_cc_version_major" != "$llvm_version_major" ]; then
-            echo "Target CC picked up wrong version"
-            echo "Expected Version: $llvm_version_major Actual Version: $target_cc_version_major"
-            exit 2
-          fi
-          if [ "$target_cxx_version_major" != "$llvm_version_major" ]; then
-            echo "Target CXX picked up wrong version"
-            echo "Expected Version: $llvm_version_major Actual Version: $target_cxx_version_major"
-            exit 2
-          fi
+          host_cc=$(./util/chplenv/chpl_compiler.py --cc --compiler-only --host)
+          host_cxx=$(./util/chplenv/chpl_compiler.py --cxx --compiler-only --host)
+          target_cc=$(./util/chplenv/chpl_compiler.py --cc --compiler-only --target)
+          target_cxx=$(./util/chplenv/chpl_compiler.py --cxx --compiler-only --target)
+          for role in host target; do
+            for language in cc cxx; do
+              compiler_var="${role}_${language}"
+              compiler=${!compiler_var}
+              version_major=$($compiler -dumpversion | cut -d. -f1)
+              label="${role^} ${language^^}"
+              if [ "$version_major" != "$llvm_version_major" ]; then
+                echo "$label picked up wrong version"
+                echo "Expected Version: $llvm_version_major Actual Version: $version_major"
+                exit 2
+              fi
+            done
+          done
 
       - name: Compile Chapel (target compiler=${{ matrix.target_compiler }}) and run tests
         uses: ./.github/actions/build-and-test-chapel # zizmor: ignore[self-repository] -- $/ fails to unpack this repo's dangling symlinks: actions/runner#4626
