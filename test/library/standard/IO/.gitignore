@@ -6,3 +6,4 @@ writeBinary/*.bin
 writeStringAndBytes/*.txt
 outOfRange.txt
 out.txt
+remote-methods.txt
