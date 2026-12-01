@@ -210,11 +210,14 @@ def finish():
     # 2 - failures occurred
     # 4 - passing futures
     # 8 - passing suppressions
+    # passing futures/suppressions are not reported for performance or
+    # compile-only runs
     exit_code = 0
     if not args.clean_only:
         exit_code |= 2 if failures > 0 else 0
-        exit_code |= 4 if passing_futures > 0 else 0
-        exit_code |= 8 if passing_suppressions > 0 else 0
+        if not args.performance and not args.comp_only:
+            exit_code |= 4 if passing_futures > 0 else 0
+            exit_code |= 8 if passing_suppressions > 0 else 0
     sys.exit(exit_code)
 
 
@@ -1114,6 +1117,10 @@ def set_up_general():
     logger.write("[CHPL_HOME: {0}]".format(home))
     logger.write("[host platform: {0}]".format(host_platform))
     logger.write("[target platform: {0}]".format(tgt_platform))
+
+    # the jUnit converter relies on this to detect compile-only runs
+    if args.comp_only:
+        logger.write("[compile only: ON]")
 
     # valgrind
     if args.valgrind:
