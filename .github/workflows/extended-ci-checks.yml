@@ -390,10 +390,12 @@ jobs:
 
           sudo $set_var ./llvm.sh "${{ matrix.llvm_version }}" all
 
-          echo "CHPL_LLVM_CONFIG=$(which llvm-config-${{ matrix.llvm_version }})" >> "$GITHUB_ENV"
-          echo "CHPL_LLVM=system" >> "$GITHUB_ENV"
-          echo "CHPL_HOST_COMPILER=clang" >> "$GITHUB_ENV"
-          echo "CHPL_TARGET_COMPILER=${{ matrix.target_compiler }}" >> "$GITHUB_ENV"
+          {
+            echo "CHPL_LLVM_CONFIG=$(which llvm-config-${{ matrix.llvm_version }})"
+            echo "CHPL_LLVM=system"
+            echo "CHPL_HOST_COMPILER=clang"
+            echo "CHPL_TARGET_COMPILER=${{ matrix.target_compiler }}"
+          } >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
