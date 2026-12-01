@@ -207,6 +207,10 @@ var branchInfo = [
                     "releaseDate": "2026-09-24",
                     "branchDate" : "2026-09-18",
                     "revision": -1},
+                  { "release": "2.11.0",
+                    "releaseDate": "2026-12-10",
+                    "branchDate" : "2026-12-04",
+                    "revision": -1},
                   ];
 
 var indexMap = {};
