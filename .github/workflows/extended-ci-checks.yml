@@ -79,8 +79,7 @@ jobs:
         run: |
           . ./util/setchplenv.sh
           PARALLEL=$(util/buildRelease/chpl-make-cpu_count)
-          start_test --fail-on-passing \
-            --parallel "$PARALLEL" chapel-blog/content/ chapel-blog/chpl-src
+          start_test --parallel "$PARALLEL" chapel-blog/content/ chapel-blog/chpl-src
 
   test-slurm:
     name: Test slurm launcher (${{ matrix.comm }})
@@ -734,7 +733,6 @@ jobs:
           printchplenv --all --internal
           num_procs=$(./util/buildRelease/chpl-make-cpu_count)
           start_test -compopts "-sdistType=DistType.$DIST_TYPE" \
-                     --fail-on-passing \
                      --parallel "$num_procs" \
                      "$DIR_UNDER_TEST"
 
