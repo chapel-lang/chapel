@@ -425,6 +425,10 @@ jobs:
             exit 2
           fi
 
+          host_cc=$(./util/chplenv/chpl_compiler.py --cc --compiler-only --host)
+          host_cxx=$(./util/chplenv/chpl_compiler.py --cxx --compiler-only --host)
+          target_cc=$(./util/chplenv/chpl_compiler.py --cc --compiler-only --target)
+          target_cxx=$(./util/chplenv/chpl_compiler.py --cxx --compiler-only --target)
           # check that the host and target compilers report the correct version
           for role in host target; do
             for language in cc cxx; do
