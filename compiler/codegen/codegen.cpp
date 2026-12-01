@@ -404,15 +404,31 @@ genGlobalInt(const char* cname, int value, bool isHeader,
     globalInt->setConstant(isConstant);
     if (hidden)
       globalInt->setLinkage(llvm::GlobalValue::InternalLinkage);
-
-    // Mark as dso_local so that references to it resolve within the program
-    // instead of using an indirect GOT lookup. A lookup can be hijacked by
-    // the value stored in 'libchpl.so'.
-    globalInt->setDSOLocal(true);
-
     info->lvt->addGlobalValue(cname, globalInt, GEN_PTR, false, dtInt[INT_SIZE_32]);
 #endif
   }
+}
+
+// NOTE: The runtime still reads 'CHPL_CACHE_REMOTE' directly due to unresolved
+//       performance issues, so we cannot just mark it as hidden (it would not
+//       be in the exported symbol table and thus not visible to the dynamic
+//       linker when doing GOT lookups). Instead, mark it as 'dso_local' so
+//       that references within the program resolve directly rather than via
+//       an indirect GOT lookup, which can be hijacked by the value stored in
+//       'libchpl.so'. Nothing extra is needed for the C backend, as values
+//       are marked as 'dso_local' by default there.
+static void genChplCacheRemote(bool isHeader) {
+  const char* cname = "CHPL_CACHE_REMOTE";
+  genGlobalInt(cname, fCacheRemote, isHeader);
+
+#ifdef HAVE_LLVM
+  GenInfo* info = gGenInfo;
+  if (!info->cfile) {
+    auto globalInt = info->module->getNamedGlobal(cname);
+    INT_ASSERT(globalInt);
+    globalInt->setDSOLocal(true);
+  }
+#endif
 }
 
 void codegenGlobalInt64(const char* cname, int64_t value, bool isHeader,
@@ -1522,7 +1538,7 @@ static void genConfigGlobalsAndAbout(bool isHeader) {
   genGlobalString("CHPL_HOME", CHPL_HOME.c_str(), isHeader);
 
   genGlobalInt("CHPL_STACK_CHECKS", !fNoStackChecks, isHeader);
-  genGlobalInt("CHPL_CACHE_REMOTE", fCacheRemote, isHeader);
+  genChplCacheRemote(isHeader);
   genGlobalInt("CHPL_INTERLEAVE_MEM", fEnableMemInterleaving, isHeader);
 
   for (const auto& env: envMap) {
