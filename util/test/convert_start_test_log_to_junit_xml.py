@@ -244,8 +244,7 @@ def _parse_start_test_log(start_test_log):
                 "classname": classname,
                 "time": test_time,
                 "error": error,
-                "skipped": test_skipped
-                and error is None,
+                "skipped": test_skipped and error is None,
                 "system-out": test_content,
             }
 
@@ -449,7 +448,9 @@ def _get_test_error(test_case_lines, report_passing=True):
         kind_str = "future" if kind.lower() == "future" else "suppression"
         reason = passing_results[0][1]
         reason_prefix = ": " if reason else ""
-        message = "Unexpected passing {0}{1}{2}".format(kind_str, reason_prefix, reason)
+        message = "Unexpected passing {0}{1}{2}".format(
+            kind_str, reason_prefix, reason
+        )
     else:
         message = warnings[0].strip().strip("[]")
     content = "\n".join(
