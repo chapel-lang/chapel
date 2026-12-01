@@ -114,7 +114,7 @@ class ColocaleArgs(cu.ChapelTestCase):
         with self.assertRaises(subprocess.CalledProcessError) as cm:
             output = self.run_cmd("./hello -nl 3x -v --dry-run")
         self.assertEqual(cm.exception.stdout.strip(),
-            "<command-line arg>:1: error: CHPL_RT_LOCALES_PER_NODE must be > 0.")
+            "<command-line arg>:1: eror: CHPL_RT_LOCALES_PER_NODE must be > 0.")
 
     def test_11_bogus_default(self):
         """Three nodes, locales-per-node default is bogus"""
