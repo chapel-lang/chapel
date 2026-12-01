@@ -425,15 +425,10 @@ jobs:
             exit 2
           fi
 
-          host_cc=$(./util/chplenv/chpl_compiler.py --cc --compiler-only --host)
-          host_cxx=$(./util/chplenv/chpl_compiler.py --cxx --compiler-only --host)
-          target_cc=$(./util/chplenv/chpl_compiler.py --cc --compiler-only --target)
-          target_cxx=$(./util/chplenv/chpl_compiler.py --cxx --compiler-only --target)
           # check that the host and target compilers report the correct version
           for role in host target; do
             for language in cc cxx; do
-              compiler_var="${role}_${language}"
-              compiler=${!compiler_var}
+              compiler=$(./util/chplenv/chpl_compiler.py --"$language" --compiler-only --"$role")
               version_major=$($compiler -dumpversion | cut -d. -f1)
               label="${role^} ${language^^}"
               if [ "$version_major" != "$llvm_version_major" ]; then
