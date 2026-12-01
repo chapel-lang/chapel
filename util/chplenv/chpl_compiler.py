@@ -438,13 +438,15 @@ def get_compiler_command(flag, lang):
                 command[0] = newcommand
                 break
 
-    # Adjust the path in two situations:
+    # Adjust the path in a few situations:
     #  CHPL_TARGET_COMPILER=llvm -- means use the selected llvm/clang
     #  CHPL_TARGET_COMPILER=clang with CHPL_LLVM=bundled -- use bundled clang
+    #  CHPL_*_COMPILER=clang with CHPL_LLVM=system -- use system clang matching that version (not on darwin!)
     if compiler_val == "clang" or compiler_val == "llvm":
         import chpl_llvm
 
         llvm_val = chpl_llvm.get()
+        platform = chpl_platform.get(flag)
         if llvm_val == "none" and compiler_val == "llvm":
             error("Cannot use CHPL_TARGET_COMPILER=llvm when CHPL_LLVM=none")
             command = ["unknown"]
@@ -460,6 +462,8 @@ def get_compiler_command(flag, lang):
 
             else:
                 command = chpl_llvm.get_llvm_clang(lang)
+        elif llvm_val == "system" and compiler_val == "clang" and platform != "darwin":
+            command = chpl_llvm.get_llvm_clang(lang)
 
     return command
 
