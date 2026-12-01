@@ -281,6 +281,7 @@ bool SafeExprAnalysis::isSafePrimitive(CallExpr* ce) {
     case PRIM_GET_MEMBER_VALUE:
     case PRIM_GET_REAL:
     case PRIM_GET_IMAG:
+    case PRIM_BUILD_COMPLEX:
     case PRIM_ADDR_OF:
     case PRIM_SET_REFERENCE:
     case PRIM_DEREF:

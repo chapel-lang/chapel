@@ -139,6 +139,20 @@ RUNTIME_INCLS += -I$(CHPL_MAKE_CUDA_PATH)/include
 RUNTIME_DEFS += -DHAS_GPU_LOCALE
 endif
 
+# Check if the C compiler supports taking the address of the __real__/__imag__
+# complex component extensions; see complex*Get{Real,Imag}Ref in chpltypes.h.
+CMPLX_EXTRACT_EXTENSIONS_SUPPORTED := $(shell printf '%s\n' \
+  'int main(void) {' \
+  '  float _Complex f; double _Complex d;' \
+  '  float *fr = &__real__ f, *fi = &__imag__ f;' \
+  '  double *dr = &__real__ d, *di = &__imag__ d;' \
+  '  return fr == fi || dr == di;' \
+  '}' | $(CC) -x c -c -o /dev/null - >/dev/null 2>&1 && echo 1)
+ifeq ($(CMPLX_EXTRACT_EXTENSIONS_SUPPORTED),1)
+CMPLX_EXTRACT_EXTENSIONS_DEFS = -DCHPL_USE_CMPLX_EXTRACT_EXTENSIONS
+endif
+RUNTIME_DEFS += $(CMPLX_EXTRACT_EXTENSIONS_DEFS)
+
 RUNTIME_CFLAGS += $(RUNTIME_DEFS)
 RUNTIME_CXXFLAGS += $(RUNTIME_DEFS) $(CXXFLAGS)
 

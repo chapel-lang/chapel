@@ -457,6 +457,7 @@ static bool isLoopInvariantPrimitive(PrimitiveOp* primitiveOp)
       case PRIM_CHECK_NIL:
       case PRIM_GET_REAL:
       case PRIM_GET_IMAG:
+      case PRIM_BUILD_COMPLEX:
 
       case PRIM_SET_SVEC_MEMBER:
       case PRIM_GET_SVEC_MEMBER:

@@ -278,27 +278,18 @@ module ChapelTuple {
   //
   // tuple casts to complex(64) and complex(128)
   //
-  // TODO: These could instead use 'noinit' and manually assign the fields.
-  //
-  // Note: statically inlining the _chpl_complex runtime functions is necessary
-  // for good performance
-  //
   /*
   Cast from a generic two-tuple to a ``complex(64)``
   */
   inline operator :(x: (?,?), type t: complex(64)) {
-    pragma "fn synchronization free"
-    extern proc _chpl_complex64(re:real(32),im:real(32)) : complex(64);
-    return _chpl_complex64(x(0):real(32),x(1):real(32));
+    return __primitive("build_complex", x(0):real(32), x(1):real(32));
   }
 
   /*
   Cast from a generic two-tuple to a ``complex(128)``
   */
   inline operator :(x: (?,?), type t: complex(128)) {
-    pragma "fn synchronization free"
-    extern proc _chpl_complex128(re:real(64),im:real(64)):complex(128);
-    return _chpl_complex128(x(0):real(64),x(1):real(64));
+    return __primitive("build_complex", x(0):real(64), x(1):real(64));
   }
 
   //

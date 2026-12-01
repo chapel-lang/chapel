@@ -4711,29 +4711,68 @@ void codegenOpAssign(GenRet a, GenRet b, const char* op,
   }
 }
 
-static GenRet codegen_prim_get_real(GenRet arg, Type* type, bool real) {
+static GenRet codegenMakeComplex(Type* complexType, GenRet re, GenRet im) {
+  INT_ASSERT(complexType == dtComplex[COMPLEX_SIZE_64] ||
+             complexType == dtComplex[COMPLEX_SIZE_128]);
+  GenInfo* info = gGenInfo;
   GenRet ret;
-  const char* realOrImag;
-  char fnName[21];
-  if (real) {
-    realOrImag = "Real";
-  } else {
-    realOrImag = "Imag";
+  GenRet parts[2] = {re, im};
+  for (GenRet& part : parts) {
+    if (part.chplType && part.chplType->symbol->isRefOrWideRef()) {
+      part = codegenDeref(part);
+    }
+    part = codegenValue(part);
   }
-  if (type == dtComplex[COMPLEX_SIZE_64]->refType) {
-    snprintf(fnName, 21, "complex64Get%sRef", realOrImag);
-    ret = codegenCallExpr(fnName, arg);
-  } else if (type == dtComplex[COMPLEX_SIZE_128]->refType) {
-    snprintf(fnName, 21, "complex128Get%sRef", realOrImag);
-    ret = codegenCallExpr(fnName, arg);
-  } else if (type == dtComplex[COMPLEX_SIZE_64]) {
-    snprintf(fnName, 21, "complex64Get%sRef", realOrImag);
-    ret = codegenCallExpr(fnName, codegenAddrOf(arg));
-  } else if (type == dtComplex[COMPLEX_SIZE_128]) {
-    snprintf(fnName, 21, "complex128Get%sRef", realOrImag);
-    ret = codegenCallExpr(fnName, codegenAddrOf(arg));
+  if (info->cfile) {
+    std::string fnName = "_chpl_complex" +
+                         numToString(getWidthOfType(complexType));
+    ret = codegenCallExpr(fnName.c_str(), parts[0], parts[1]);
   } else {
+#ifdef HAVE_LLVM
+    auto structType = llvm::cast<llvm::StructType>(complexType->codegen().type);
+    llvm::Value* val = llvm::PoisonValue::get(structType);
+    for (unsigned i = 0; i < 2; i++) {
+      llvm::Type* eltType = structType->getElementType(i);
+      llvm::Value* elt = convertValueToType(parts[i].val, eltType, true);
+      INT_ASSERT(elt);
+      val = info->irBuilder->CreateInsertValue(val, elt, i);
+      trackLLVMValue(val);
+    }
+    ret.val = val;
+#endif
+  }
+  ret.chplType = complexType;
+  return ret;
+}
+
+static GenRet codegen_prim_get_real(GenRet arg, Type* type, bool real) {
+  GenInfo* info = gGenInfo;
+  GenRet ret;
+  Type* complexType = type->getValType();
+  if (complexType != dtComplex[COMPLEX_SIZE_64] &&
+      complexType != dtComplex[COMPLEX_SIZE_128]) {
     INT_FATAL("Unsupported type in PRIM_GET_REAL");
+  }
+  GenRet ptr = type->symbol->hasFlag(FLAG_REF)
+                 ? codegenValue(arg) : codegenAddrOf(arg);
+  if (info->cfile) {
+    char fnName[21];
+    snprintf(fnName, sizeof(fnName), "complex%dGet%sRef",
+             getWidthOfType(complexType), real ? "Real" : "Imag");
+    ret = codegenCallExpr(fnName, ptr);
+  } else {
+#ifdef HAVE_LLVM
+    ret.val = info->irBuilder->CreateStructGEP(
+        complexType->codegen().type, ptr.val, real ? 0 : 1);
+    trackLLVMValue(ret.val);
+    Type* componentType = complexType == dtComplex[COMPLEX_SIZE_64]
+                            ? dtReal[FLOAT_SIZE_32] : dtReal[FLOAT_SIZE_64];
+    ret.chplType = getOrMakeRefTypeDuringCodegen(componentType);
+    ret.aliasScope = ptr.aliasScope;
+    ret.noalias = ptr.noalias;
+    ret.mustPointOutsideOrderIndependentLoop =
+        ptr.mustPointOutsideOrderIndependentLoop;
+#endif
   }
   return ret;
 }
@@ -5043,6 +5082,10 @@ DEFINE_PRIM(ARRAY_GET) { codegenIsSpecialPrimitive(NULL, call, ret); }
 DEFINE_PRIM(ON_LOCALE_NUM) { codegenIsSpecialPrimitive(NULL, call, ret); }
 DEFINE_PRIM(GET_REAL) { codegenIsSpecialPrimitive(NULL, call, ret); }
 DEFINE_PRIM(GET_IMAG) { codegenIsSpecialPrimitive(NULL, call, ret); }
+
+DEFINE_PRIM(BUILD_COMPLEX) {
+    ret = codegenMakeComplex(call->typeInfo(), call->get(1), call->get(2));
+}
 
 DEFINE_PRIM(WIDE_MAKE) {
     // (type, localeID, addr)
@@ -5771,76 +5814,63 @@ DEFINE_PRIM(LOGICALOR_ASSIGN) {
 DEFINE_PRIM(MIN) {
     Type* t = call->get(1)->typeInfo();
 
-    if (is_arithmetic_type( t)) {
-      if (isIntType( t)) {
+    if (is_arithmetic_type(t)) {
+      if (isIntType(t)) {
         ret = codegenUseGlobal("MIN_INT" + numToString(getWidthOfType(t)));
 
-      } else if (isUIntType( t)) {
+      } else if (isUIntType(t)) {
         ret = codegenUseGlobal("MIN_UINT" + numToString(getWidthOfType(t)));
 
-      } else if (isRealType( t)) {
+      } else if (isRealType(t)) {
         std::string width = numToString(getWidthOfType(t));
 
         ret = codegenNeg(codegenUseGlobal("MAX_FLOAT" + width));
 
-      } else if (isImagType( t)) {
+      } else if (isImagType(t)) {
         std::string width = numToString(getWidthOfType(t));
 
         ret = codegenNeg(codegenUseGlobal("MAX_FLOAT" + width));
 
-      } else if (isComplexType( t)) {
-        std::string width     = numToString(getWidthOfType(t));
+      } else if (isComplexType(t)) {
         std::string halfWidth = numToString(getWidthOfType(t) / 2);
-
-        std::string fname     = "_chpl_complex" + width;
-        std::string maxFloat  = "MAX_FLOAT"     + halfWidth;
-
-        ret = codegenCallExpr(fname.c_str(),
-                              codegenNeg(codegenUseGlobal(maxFloat)),
-                              codegenNeg(codegenUseGlobal(maxFloat)));
+        GenRet component = codegenNeg(codegenUseGlobal("MAX_FLOAT" + halfWidth));
+        ret = codegenMakeComplex(t, component, component);
 
       } else {
-        INT_FATAL( t, "cannot do min on supplied type");
+        INT_FATAL(t, "cannot do min on supplied type");
       }
 
     } else {
-      INT_FATAL( t, "not arithmetic type");
+      INT_FATAL(t, "not arithmetic type");
     }
 }
 DEFINE_PRIM(MAX) {
     Type* t = call->get(1)->typeInfo();
 
-    if (is_arithmetic_type( t)) {
-      if (isIntType( t)) {
+    if (is_arithmetic_type(t)) {
+      if (isIntType(t)) {
         ret = codegenUseGlobal("MAX_INT" + numToString(getWidthOfType(t)));
 
-      } else if (isUIntType( t)) {
+      } else if (isUIntType(t)) {
         ret = codegenUseGlobal("MAX_UINT" + numToString(getWidthOfType(t)));
 
-      } else if (isRealType( t)) {
+      } else if (isRealType(t)) {
         ret = codegenUseGlobal("MAX_FLOAT" + numToString(getWidthOfType(t)));
 
-      } else if (isImagType( t)) {
+      } else if (isImagType(t)) {
         ret = codegenUseGlobal("MAX_FLOAT" + numToString(getWidthOfType(t)));
 
-      } else if (isComplexType( t)) {
-        std::string width     = numToString(getWidthOfType(t));
+      } else if (isComplexType(t)) {
         std::string halfWidth = numToString(getWidthOfType(t) / 2);
+        GenRet component = codegenUseGlobal("MAX_FLOAT" + halfWidth);
+        ret = codegenMakeComplex(t, component, component);
 
-        std::string fname     = "_chpl_complex" + width;
-        std::string maxFloat  = "MAX_FLOAT"     + halfWidth;
-
-
-
-        ret = codegenCallExpr(fname.c_str(),
-                              codegenUseGlobal(maxFloat),
-                              codegenUseGlobal(maxFloat));
       } else {
-        INT_FATAL( t, "cannot do max on supplied type");
+        INT_FATAL(t, "cannot do max on supplied type");
       }
 
     } else {
-      INT_FATAL( t, "not arithmetic type");
+      INT_FATAL(t, "not arithmetic type");
     }
 }
 
