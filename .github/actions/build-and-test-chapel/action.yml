@@ -88,11 +88,8 @@ runs:
         fi
 
         if [[ -f .build-and-test-chapel.log ]]; then
-          util/test/print_start_test_log_failures .build-and-test-chapel.log > "$failures"
-          if [[ -s "$failures" ]]; then
-            echo "::group::Output of failed tests"
-            cat "$failures"
-            echo "::endgroup::"
+          if ! util/test/print_start_test_log_failures --ga-groups .build-and-test-chapel.log; then
+            echo "::warning::Failed to extract grouped output of failed tests"
           fi
         fi
         exit "$test_status"
