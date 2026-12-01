@@ -1,12 +1,12 @@
 BootStrap: docker
-From: quay.io/fedora/fedora:43
+From: opensuse/leap:16.1
 
 %files
     ../../provision-scripts/* /provision-scripts/
 
 %post
-    /provision-scripts/dnf-upgrade.sh
-    /provision-scripts/dnf-deps.sh
+    /provision-scripts/zypper-deps.sh
+    /provision-scripts/zypper-llvm.sh
 
 %runscript
     ../../provision-scripts/run.sh "$@"

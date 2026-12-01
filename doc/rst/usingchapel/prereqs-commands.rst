@@ -17,7 +17,7 @@
       sudo dnf install llvm-devel clang clang-devel
 
 
-  * Alpine 3.21, 3.22, 3.23, 3.24::
+  * Alpine 3.22, 3.23, 3.24::
 
       sudo apk add gcc g++ m4 perl python3 python3-dev bash make gawk git cmake libunwind-dev coreutils
       sudo apk add llvm-dev clang-dev clang-static llvm-static
@@ -62,7 +62,7 @@
       sudo apt-get install llvm-dev llvm clang libclang-dev libclang-cpp-dev libedit-dev
 
 
-  * Fedora 43, 44::
+  * Fedora 44, 45::
 
       sudo dnf upgrade
       sudo dnf install gcc gcc-c++ m4 perl python3 python3-devel bash make gawk git cmake libunwind-devel
@@ -76,7 +76,7 @@
       sudo pkg install llvm
 
 
-  * OpenSuse Leap 16.0::
+  * OpenSuse Leap 16.0, 16.1::
 
       sudo zypper install gcc gcc-c++ m4 perl python3 python3-devel bash make gawk git pkg-config cmake libunwind-devel
       sudo zypper install findutils diffutils
@@ -109,7 +109,7 @@
       sudo apt-get install llvm-15-dev llvm-15 llvm-15-tools clang-15 libclang-15-dev libclang-cpp15-dev libedit-dev
 
 
-  * Ubuntu 24.04 "Noble Numbat", 26.04 "Resolute Raccoon"::
+  * Ubuntu 24.04 "Noble Numbat", 26.04 "Resolute Raccoon", 26.10 "Stonking Stingray"::
 
       sudo apt-get update
       sudo apt-get install gcc g++ m4 perl python3 python3-dev bash make mawk git pkg-config cmake libunwind-dev
