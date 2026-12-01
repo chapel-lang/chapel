@@ -5,6 +5,7 @@ Documentation Archives
 
 Online Documentation Archives
 -----------------------------
+* `Chapel 2.10 <https://chapel-lang.org/docs/2.10/>`_
 * `Chapel 2.9  <https://chapel-lang.org/docs/2.9/>`_
 * `Chapel 2.8  <https://chapel-lang.org/docs/2.8/>`_
 * `Chapel 2.7  <https://chapel-lang.org/docs/2.7/>`_
