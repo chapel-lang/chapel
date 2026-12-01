@@ -462,7 +462,11 @@ def get_compiler_command(flag, lang):
 
             else:
                 command = chpl_llvm.get_llvm_clang(lang)
-        elif llvm_val == "system" and compiler_val == "clang" and platform != "darwin":
+        elif (
+            llvm_val == "system"
+            and compiler_val == "clang"
+            and platform != "darwin"
+        ):
             command = chpl_llvm.get_llvm_clang(lang)
 
     return command
