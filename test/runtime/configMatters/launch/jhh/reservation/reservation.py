@@ -238,6 +238,10 @@ def getDir(compiler):
 
     return localdir
 
+class StdoutTestRunner(unittest.TextTestRunner):
+    def __init__(self, **kwargs):
+        super().__init__(stream=sys.stdout, **kwargs)
+
 def main(argv):
     sub_test_util.printStartOfTestMsg(time.localtime())
     global verbose
@@ -277,7 +281,8 @@ def main(argv):
         print("Running tests")
     start_time = time.time()
     sub_test_util.printTestName("reservation")
-    prog = unittest.main(argv=argv, failfast=failfast, exit=False)
+    prog = unittest.main(argv=argv, failfast=failfast, exit=False,
+                         testRunner=StdoutTestRunner)
 
     # Produce output that start_test can parse. To start_test this is a single
     # test. Report report success if all tests succeeded, an error if any
