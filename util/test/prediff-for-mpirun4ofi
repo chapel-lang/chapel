@@ -11,12 +11,12 @@ import sys, re
 
 # These match the message blocks we want to remove.
 msgs = (
-    r"""-------------------------------------------------------
+    rb"""-------------------------------------------------------
 Primary job +terminated normally, but \d+ process[^ ]* returned
 a non-zero exit code\.+ Per user-direction, the job has been aborted\.
 -------------------------------------------------------
 """,
-    r"""--------------------------------------------------------------------------
+    rb"""--------------------------------------------------------------------------
 mpirun detected that one or more processes exited with non-zero status, thus causing
 the job to be terminated\. The first process to do so was:
 
@@ -24,17 +24,17 @@ the job to be terminated\. The first process to do so was:
 \s*Exit code:\s+\d+
 --------------------------------------------------------------------------
 """,
-    r"""-------------------------------------------------------
+    rb"""-------------------------------------------------------
 While the primary job\s+terminated normally, \d+ process[^ ]* returned
 a non-zero exit code\.+ Further examination may be required\.
 -------------------------------------------------------
 """,
-    r"""--------------------------------------------------------------------------
+    rb"""--------------------------------------------------------------------------
 Primary job\s+terminated normally, but \d+ process[^ ]* returned
 a non-zero exit code. Per user-direction, the job has been aborted.
 --------------------------------------------------------------------------
 """,
-    r"""--------------------------------------------------------------------------
+    rb"""--------------------------------------------------------------------------
 mpirun has exited due to process rank \d+ with PID \d+ on
 node [^ ]+ exiting improperly\. There are three reasons this could occur:
 
@@ -59,7 +59,7 @@ You can avoid this message by specifying -quiet on the mpirun command line.
 
 --------------------------------------------------------------------------
 """,
-    r"""--------------------------------------------------------------------------
+    rb"""--------------------------------------------------------------------------
 
 prterun detected that one or more processes exited with non-zero status,
 thus causing the job to be terminated\. The first process to do so was:
@@ -68,7 +68,7 @@ thus causing the job to be terminated\. The first process to do so was:
 \s*Exit code:\s+\d+
 --------------------------------------------------------------------------
 """,
-    r"""--------------------------------------------------------------------------
+    rb"""--------------------------------------------------------------------------
 Sorry!  You were supposed to get help about:
     prun:non-zero-exit
 But I couldn't open the help file:
@@ -78,11 +78,11 @@ But I couldn't open the help file:
 )
 
 outfname = sys.argv[2]
-with open(outfname, "r") as f:
+with open(outfname, "rb") as f:
     outText = f.read()
 # replace nul bytes
-outText = outText.replace("\0", "")
+outText = outText.replace(b"\0", b"")
 for m in msgs:
-    outText = re.sub(m, "", outText, flags=re.MULTILINE)
-with open(outfname, "w") as f:
+    outText = re.sub(m, b"", outText, flags=re.MULTILINE)
+with open(outfname, "wb") as f:
     f.write(outText)
