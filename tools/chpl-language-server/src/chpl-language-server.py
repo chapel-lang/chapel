@@ -908,19 +908,6 @@ class ChapelLanguageServer(LanguageServer):
         if len(insts) == 0:
             return []
 
-        #    
-
-        # # if there are instantiations and its a generic inlay, we should not show common inlays
-        # if (
-        #     len(insts) >= 1
-        #     and len(existing_inlays) == 1
-        #     and existing_inlays[0].data
-        #     and existing_inlays[0].data.get("is_generic")
-        # ):
-        #     return []
-
-        # 
-
         type_strs = set()
         for i, _ in insts:
             # If any one of the instantiations is purely provided by
