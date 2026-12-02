@@ -88,8 +88,12 @@ def run(
     check: bool = True,
     timeout: Optional[int] = CHPL_TEST_TIMEOUT,
 ) -> str:
+    """Run a command, replacing the inherited environment when env is supplied."""
     args = shlex.split(cmd) if isinstance(cmd, str) else [str(arg) for arg in cmd]
-    process_env = sub_test.get_process_env(dict(env or {}))
+    process_env = (
+        None if env is None else
+        {name: value for name, value in env.items() if value is not None}
+    )
     completed = subprocess.run(
         args,
         cwd=cwd,
@@ -147,7 +151,7 @@ def compile(
 
 def make(*targets: str) -> str:
     context = _require_context()
-    env = {"CHPL_COMPILER": str(context.compiler)}
+    env = sub_test.get_process_env({"CHPL_COMPILER": str(context.compiler)})
 
     def clean():
         run(["make", "clean"], env=env, cwd=context.test_dir)
