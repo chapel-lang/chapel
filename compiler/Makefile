@@ -108,8 +108,19 @@ CMAKE_FLAGS = -DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$(CHPL_BIN_DIR) -DCMAKE_LIBRARY_O
 # cmake will ignore CC and CXX environment variables if -DCMAKE_C_COMPILER /
 # -DCMAKE_CXX_COMPILER are passed. So, we need a way to not pass those
 # in some testing configurations.
+#
+# CHPL_MAKE_HOST_CC / CHPL_MAKE_HOST_CXX may include additional arguments
+# (e.g. 'clang --gcc-install-dir=...'), so pass the compiler and its extra
+# arguments to cmake separately.
 ifndef CHPL_CMAKE_USE_CC_CXX
-CMAKE_FLAGS += -DCMAKE_C_COMPILER=$(CHPL_MAKE_HOST_CC) -DCMAKE_CXX_COMPILER=$(CHPL_MAKE_HOST_CXX)
+CHPL_CMAKE_HOST_CC := $(shell $(CHPL_MAKE_PYTHON) $(CHPL_MAKE_HOME)/util/chplenv/chpl_compiler.py --cc --host --compiler-only)
+CHPL_CMAKE_HOST_CC_FLAGS := $(shell $(CHPL_MAKE_PYTHON) $(CHPL_MAKE_HOME)/util/chplenv/chpl_compiler.py --cc --host --additional)
+CHPL_CMAKE_HOST_CXX := $(shell $(CHPL_MAKE_PYTHON) $(CHPL_MAKE_HOME)/util/chplenv/chpl_compiler.py --cxx --host --compiler-only)
+CHPL_CMAKE_HOST_CXX_FLAGS := $(shell $(CHPL_MAKE_PYTHON) $(CHPL_MAKE_HOME)/util/chplenv/chpl_compiler.py --cxx --host --additional)
+CMAKE_FLAGS += -DCMAKE_C_COMPILER='$(CHPL_CMAKE_HOST_CC)' \
+               -DCMAKE_C_FLAGS='$(CHPL_CMAKE_HOST_CC_FLAGS)' \
+               -DCMAKE_CXX_COMPILER='$(CHPL_CMAKE_HOST_CXX)' \
+               -DCMAKE_CXX_FLAGS='$(CHPL_CMAKE_HOST_CXX_FLAGS)'
 endif
 
 # Handling of VERBOSE flag to set CMake verbose output on or off. This logic
