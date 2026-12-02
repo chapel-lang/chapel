@@ -3,16 +3,41 @@
 import os
 import subprocess as sp
 import sys
+import time
 
 
 def main():
-    print("[Starting subtest]")
-    d = os.path.dirname(os.path.abspath(__file__))
     chpl_home = os.getenv("CHPL_HOME")
-    if chpl_home is None:
-        print("[Error: CHPL_HOME not set]")
-        sys.exit(1)
+    if not chpl_home or not os.path.isdir(chpl_home):
+        print("[Error: CHPL_HOME not set or does not exist]")
+        return 1
 
+    util = os.path.join(chpl_home, "util")
+    sys.path.insert(0, os.path.join(util, "test"))
+    import sub_test as sub_test_util
+
+    sub_test_util.utildir = util
+    d = os.path.dirname(os.path.realpath(__file__))
+    test_root = os.getenv("CHPL_TEST_ROOT_DIR", os.path.join(chpl_home, "test"))
+    test_dir = os.path.relpath(d, os.path.realpath(test_root))
+    name = os.path.join(test_dir, "hello")
+
+    sub_test_util.printStartOfTestMsg(time.localtime())
+    sub_test_util.printTestName(name)
+    sys.stdout.flush()
+    start = time.monotonic()
+    try:
+        return run_test(chpl_home, d, name)
+    except (OSError, sp.CalledProcessError) as err:
+        print(f"[Error running {name}: {err}]")
+        return 1
+    finally:
+        elapsed = time.monotonic() - start
+        sub_test_util.printEndOfTestMsg(name, elapsed)
+        sub_test_util.print_elapsed_sub_test_time(test_dir, elapsed)
+
+
+def run_test(chpl_home, d, name):
     bin_subdir = sp.check_output(
         [os.path.join(chpl_home, "util", "chplenv", "chpl_bin_subdir.py")],
         encoding="utf-8",
@@ -25,8 +50,8 @@ def main():
     # compile hello.chpl and run it using chpl_launchcmd
     ret = sp.call([chpl, "-o", "hello", "hello.chpl"])
     if ret != 0:
-        print("[Error compiling hello.chpl]")
-        sys.exit(1)
+        print(f"[Error compiling {name}]")
+        return 1
 
     launchcmd = os.path.join(chpl_home, "util", "test", "chpl_launchcmd.py")
     outfile = os.path.join(d, "hello.exec.tmp")
@@ -35,36 +60,35 @@ def main():
             [launchcmd, "./hello", "-nl", "2"], stdout=f, stderr=sp.STDOUT
         )
     if ret != 0:
-        print("[Error running hello.chpl]")
-        sys.exit(1)
+        with open(outfile, encoding="utf-8", errors="replace") as f:
+            output = f.read()
+        if output:
+            print(output.rstrip("\n"))
+        print(f"[Error running {name} (exit code {ret})]")
+        return 1
 
     # check that the output is as expected
     goodfile = os.path.join(d, "hello.good")
     ret = sp.call(["diff", goodfile, outfile])
     if ret != 0:
-        print("[Error matching good file]")
-        sys.exit(1)
+        print(f"[Error matching program output for {name}]")
+        return 1
 
-    print("[Success matching hello.chpl output]")
+    print(f"[Success matching program output for {name}]")
+    return 0
 
-    print("[Finished subtest {}]".format(d))
 
-
-def cleanup(ret):
-    def rm(file):
+def cleanup():
+    for file in ("hello", "hello.exec.tmp"):
         try:
             os.unlink(file)
-        except:
+        except FileNotFoundError:
             pass
-
-    rm("hello")
-    # only delete good file on success
-    if ret == 0:
-        rm("hello.exec.tmp")
 
 
 if __name__ == "__main__":
     ret = main()
-    cleanup(ret)
+    if ret == 0:
+        cleanup()
 
     sys.exit(ret)
