@@ -314,6 +314,31 @@ async def test_type_inlays_loops(client: LanguageClient):
 
 
 @pytest.mark.asyncio
+async def test_type_inlays_zipped_loop_indices_in_called_function(
+    client: LanguageClient,
+):
+    """
+    Ensure common inlays do not duplicate tuple loop-index types in a called
+    function.
+    """
+    file = """
+            proc foo() {
+              for (b, i) in zip(b"roygbv", 0..) do { }
+            }
+            foo();
+           """
+
+    inlays = [
+        (pos((1, 8)), "uint(8)"),
+        (pos((1, 11)), "int(64)"),
+    ]
+    async with source_file(client, file) as doc:
+        await check_type_inlay_hints(
+            client, doc, rng((0, 0), endpos(file)), inlays
+        )
+
+
+@pytest.mark.asyncio
 async def test_type_inlays_return(client: LanguageClient):
     """
     Ensure that type inlays are inferred from return types on simple functions.
@@ -571,6 +596,29 @@ async def test_common_inlays_single_instantiation(client: LanguageClient):
         (pos((3, 10)), "string"),
         (pos((4, 10)), "(string, string)"),
     ]
+    async with source_file(client, file) as doc:
+        await check_type_inlay_hints(
+            client, doc, rng((0, 0), endpos(file)), inlays
+        )
+
+
+@pytest.mark.asyncio
+async def test_common_inlays_do_not_duplicate_concrete_local_type(
+    client: LanguageClient,
+):
+    """
+    A concrete local type should appear once even when its enclosing function
+    has a call-site instantiation.
+    """
+    file = """
+            proc returnIt() { return 1; }
+            proc testit() {
+              var x = returnIt();
+            }
+            testit();
+           """
+
+    inlays = [(pos((2, 7)), "int(64)")]
     async with source_file(client, file) as doc:
         await check_type_inlay_hints(
             client, doc, rng((0, 0), endpos(file)), inlays
