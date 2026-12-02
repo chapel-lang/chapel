@@ -160,7 +160,7 @@ class SrunTests(unittest.TestCase):
         self.env['CHPL_TEST_SINFO_LARGE_OUTPUT'] = '1'
         with self.assertRaises(subprocess.CalledProcessError) as cm:
             self.runCmd("./hello -nl 1 -v --dry-run")
-        self.assertIn("Unable to run 'sbatch' (output too large)",
+        self.assertIn("Unable to run 'sinfo' (output too large)",
                       cm.exception.stdout)
 
 class SbatchTests(SrunTests):
