@@ -284,10 +284,14 @@ async def test_fn_type_inlay_concrete_real(client: LanguageClient):
 @pytest.mark.parametrize(
     ("file", "expected_inlays"),
     [
-        pytest.param("proc foo() {}\n", [(pos((0, 10)), "void")], id="uncalled"),
-        pytest.param(        "proc foo() {}\nfoo();\n",
-        [(pos((0, 10)), "void")],
-        id="called",),
+        pytest.param(
+            "proc foo() {}\n", [(pos((0, 10)), "void")], id="uncalled"
+        ),
+        pytest.param(
+            "proc foo() {}\nfoo();\n",
+            [(pos((0, 10)), "void")],
+            id="called",
+        ),
         pytest.param(
             "proc foo() { return; }\nfoo();\n",
             [(pos((0, 10)), "void")],
