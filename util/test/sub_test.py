@@ -791,6 +791,22 @@ def runSkipIf(skipifName):
     return stdout
 
 
+def dirSkipIf(d):
+    skipif_file = os.path.join(d, "SKIPIF")
+    if os.path.exists(skipif_file) and os.getenv("CHPL_TEST_SINGLES") == "0":
+        sys.stdout.write("[Checking SKIPIF]\n")
+        sys.stdout.flush()
+        try:
+            skiptest = runSkipIf(os.path.basename(skipif_file)).strip()
+            if skiptest != "False":
+                return skiptest == "True" or int(skiptest) == 1
+        except (ValueError, RuntimeError) as error:
+            sys.stdout.write(str(error) + "\n")
+            sys.stdout.write("[Error processing SKIPIF file]\n")
+            return True
+    return False
+
+
 # Translate some known failures into more easily understood forms
 def translateOutput(output_in):
     xlates = (

@@ -29,24 +29,11 @@ def main():
     local_dir = sub_test.get_local_dir(test_root)
     started = time.time()
 
-    skipif = test_dir / "SKIPIF"
-    if skipif.exists() and os.getenv("CHPL_TEST_SINGLES") == "0":
-        sys.stdout.write("[Checking SKIPIF]\n")
-        sys.stdout.flush()
-        try:
-            skip_result = sub_test.runSkipIf(skipif.name).strip()
-            skip = skip_result == "True" or (
-                skip_result != "False" and int(skip_result) == 1
-            )
-        except (ValueError, RuntimeError) as error:
-            sys.stdout.write(str(error) + "\n")
-            sys.stdout.write("[Error processing SKIPIF file]\n")
-            skip = True
-        if skip:
-            sys.stdout.write("[test: {}]\n".format(local_dir))
-            sys.stdout.write("[Skipping test based on SKIPIF]\n")
-            sub_test.print_elapsed_sub_test_time(local_dir, time.time() - started)
-            return 0
+    if sub_test.dirSkipIf(test_dir):
+        sys.stdout.write("[test: {}]\n".format(local_dir))
+        sys.stdout.write("[Skipping test based on SKIPIF]\n")
+        sub_test.print_elapsed_sub_test_time(local_dir, time.time() - started)
+        return 0
 
     modules = sorted(
         path for path in test_dir.glob("*.py") if not path.name.startswith("_")
