@@ -1652,8 +1652,7 @@ def run_lsp():
             #       both for types of params and values of params
             common_decl_inlays = ls.get_common_decl_inlays(decl, fi)
             existing_decl_hints = {
-                ls._inlay_hint_key(hint)
-                for hint in decl_inlays
+                ls._inlay_hint_key(hint) for hint in decl_inlays
             }
             common_decl_inlays = [
                 hint
