@@ -777,6 +777,7 @@ jobs:
           setup: |
             export CHPL_COMM="$COMM"
             export CHPL_LAUNCHER=slurm-srun
+            export CHPL_TEST_DUMMY_SLURM=1
             export CHPL_TARGET_CPU=none
             export CHPL_RT_OVERSUBSCRIBED=1
             export CHPL_RT_NUM_THREADS_PER_LOCALE=2
