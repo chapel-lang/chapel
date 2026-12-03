@@ -736,6 +736,18 @@ jobs:
           if missing:
               raise SystemExit(f"Paratest configurations not found in the extended or full checks: {sorted(missing)}")
 
+          # extra start_test runs (one set of flags per run) that reuse the configuration's build
+          EXTRA_START_TEST_ARGS = {
+              "linux64": ["-compopts --fast", "-memleaks", "-compopts --verify", "-compopts --baseline"],
+          }
+          # test-changed-tests has a fixed number of steps for the extra runs
+          MAX_EXTRA_RUNS = 4
+          for config, settings in CONFIGS.items():
+              extra = EXTRA_START_TEST_ARGS.get(config, [])
+              if len(extra) > MAX_EXTRA_RUNS:
+                  raise SystemExit(f"{config}: at most {MAX_EXTRA_RUNS} extra start_test runs are supported")
+              settings["extra_start_test_args"] = extra
+
           def has_sub_test(d):
               return os.access(os.path.join(d, "sub_test"), os.X_OK)
 
@@ -815,6 +827,7 @@ jobs:
         run: |
           source "./util/ga/paratest-runner-setup.bash"
       - name: Compile Chapel and run changed tests
+        id: build-and-test
         uses: ./.github/actions/build-and-test-chapel # zizmor: ignore[self-repository] -- $/ fails to unpack this repo's dangling symlinks: actions/runner#4626
         env:
           PRE_BUILD_STEPS: ${{ matrix.pre_build_steps }}
@@ -827,6 +840,55 @@ jobs:
           build-steps: ${{ matrix.build_steps }}
           test-paths: ${{ matrix.test_paths }}
           start-test-args: --no-recurse --futures-mode ${{ matrix.futures_mode }} ${{ matrix.start_test_args }}
+      # extra runs reuse the build above; one step per slot in the plan's MAX_EXTRA_RUNS
+      - name: Rerun changed tests with ${{ matrix.extra_start_test_args[0] }}
+        if: ${{ !cancelled() && steps.build-and-test.outputs.built == 'true' && matrix.extra_start_test_args[0] }}
+        uses: ./.github/actions/build-and-test-chapel # zizmor: ignore[self-repository] -- $/ fails to unpack this repo's dangling symlinks: actions/runner#4626
+        env:
+          PRE_BUILD_STEPS: ${{ matrix.pre_build_steps }}
+          CRON_SCRIPT: ${{ matrix.cron_script }}
+        with:
+          setup: |
+            DO_BUILD_ONLY=1 DO_RUN_ONLY=1 source "./util/ga/paratest-pre-run.bash"
+          build: "false"
+          test-paths: ${{ matrix.test_paths }}
+          start-test-args: --no-recurse --futures-mode ${{ matrix.futures_mode }} ${{ matrix.start_test_args }} ${{ matrix.extra_start_test_args[0] }}
+      - name: Rerun changed tests with ${{ matrix.extra_start_test_args[1] }}
+        if: ${{ !cancelled() && steps.build-and-test.outputs.built == 'true' && matrix.extra_start_test_args[1] }}
+        uses: ./.github/actions/build-and-test-chapel # zizmor: ignore[self-repository] -- $/ fails to unpack this repo's dangling symlinks: actions/runner#4626
+        env:
+          PRE_BUILD_STEPS: ${{ matrix.pre_build_steps }}
+          CRON_SCRIPT: ${{ matrix.cron_script }}
+        with:
+          setup: |
+            DO_BUILD_ONLY=1 DO_RUN_ONLY=1 source "./util/ga/paratest-pre-run.bash"
+          build: "false"
+          test-paths: ${{ matrix.test_paths }}
+          start-test-args: --no-recurse --futures-mode ${{ matrix.futures_mode }} ${{ matrix.start_test_args }} ${{ matrix.extra_start_test_args[1] }}
+      - name: Rerun changed tests with ${{ matrix.extra_start_test_args[2] }}
+        if: ${{ !cancelled() && steps.build-and-test.outputs.built == 'true' && matrix.extra_start_test_args[2] }}
+        uses: ./.github/actions/build-and-test-chapel # zizmor: ignore[self-repository] -- $/ fails to unpack this repo's dangling symlinks: actions/runner#4626
+        env:
+          PRE_BUILD_STEPS: ${{ matrix.pre_build_steps }}
+          CRON_SCRIPT: ${{ matrix.cron_script }}
+        with:
+          setup: |
+            DO_BUILD_ONLY=1 DO_RUN_ONLY=1 source "./util/ga/paratest-pre-run.bash"
+          build: "false"
+          test-paths: ${{ matrix.test_paths }}
+          start-test-args: --no-recurse --futures-mode ${{ matrix.futures_mode }} ${{ matrix.start_test_args }} ${{ matrix.extra_start_test_args[2] }}
+      - name: Rerun changed tests with ${{ matrix.extra_start_test_args[3] }}
+        if: ${{ !cancelled() && steps.build-and-test.outputs.built == 'true' && matrix.extra_start_test_args[3] }}
+        uses: ./.github/actions/build-and-test-chapel # zizmor: ignore[self-repository] -- $/ fails to unpack this repo's dangling symlinks: actions/runner#4626
+        env:
+          PRE_BUILD_STEPS: ${{ matrix.pre_build_steps }}
+          CRON_SCRIPT: ${{ matrix.cron_script }}
+        with:
+          setup: |
+            DO_BUILD_ONLY=1 DO_RUN_ONLY=1 source "./util/ga/paratest-pre-run.bash"
+          build: "false"
+          test-paths: ${{ matrix.test_paths }}
+          start-test-args: --no-recurse --futures-mode ${{ matrix.futures_mode }} ${{ matrix.start_test_args }} ${{ matrix.extra_start_test_args[3] }}
 
   docs-checks:
     runs-on: ubuntu-slim
