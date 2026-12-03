@@ -20,7 +20,7 @@
 
 #include "chplrt.h"
 #include "chpl-comm.h"
-#include "chpl-comm-compiler-macros.h"
+#include "chpl-gen-includes.h"
 #include "chpl-linefile-support.h"
 
 #include "bulkget.h"

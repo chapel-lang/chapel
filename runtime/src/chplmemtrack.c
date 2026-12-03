@@ -33,7 +33,7 @@
 #include "config.h"
 #include "chpl-error.h"
 
-#include "chpl-comm-compiler-macros.h"
+#include "chpl-gen-includes.h"
 
 #include <assert.h>
 #include <math.h>

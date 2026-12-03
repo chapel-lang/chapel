@@ -25,7 +25,7 @@
 #include <stdio.h>
 
 #include "chpl-mem-sys.h"
-#include "chpl-comm-compiler-macros.h"
+#include "chpl-gen-includes.h"
 
 
 void debuggerBreakHere(void) {printf("%s", "");}

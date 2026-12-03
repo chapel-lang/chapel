@@ -282,7 +282,7 @@ use.
 #include "chpl-comm-strd-xfer.h"
 #include "chpl-linefile-support.h"
 #include "sys.h" // sys_page_size()
-#include "chpl-comm-compiler-macros.h"
+#include "chpl-gen-includes.h"
 #include "chpl-comm-no-warning-macros.h" // No warnings for chpl_comm_get etc.
 
 
