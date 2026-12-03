@@ -13,14 +13,22 @@ import os
 import sys
 import operator
 from functools import reduce
+import time
+from pathlib import Path
 
 
-if not 'CHPL_HOME' in os.environ:
-    print('CHPL_HOME is not set')
+chpl_home_env = os.environ.get("CHPL_HOME")
+if not chpl_home_env or not Path(chpl_home_env).exists():
+    sys.stdout.write("[Error: CHPL_HOME not set or does not exist]\n")
     sys.exit(1)
 
-sys.path.append(os.path.join(os.environ['CHPL_HOME'], 'util', 'chplenv'))
+chpl_home = Path(chpl_home_env)
+sys.path.append(str(chpl_home / 'util' / 'chplenv'))
+sys.path.insert(0, str(chpl_home / "util" / "test"))
+import sub_test as sub_test_util
 import printchplenv
+
+sub_test_util.utildir = str(chpl_home / "util")
 
 verbose = False
 skipReason = None
@@ -161,7 +169,7 @@ class ColocaleArgs(unittest.TestCase):
         with self.assertRaises(subprocess.CalledProcessError) as cm:
             output = self.runCmd("./hello -nl 3x -v --dry-run")
         self.assertEqual(cm.exception.stdout.strip(),
-            "<command-line arg>:1: error: CHPL_RT_LOCALES_PER_NODE must be > 0.")
+            "<command-line arg>:1: eror: CHPL_RT_LOCALES_PER_NODE must be > 0.")
 
     def test_11_bogus_default(self):
         """Three nodes, locales-per-node default is bogus"""
@@ -302,7 +310,17 @@ def getDir(compiler):
 
     return localdir
 
+class StdoutTestRunner(unittest.TextTestRunner):
+    def __init__(self, **kwargs):
+        super().__init__(stream=sys.stdout, **kwargs)
+
+def _nice_output_name(basename) -> str:
+    testdir = sub_test_util.get_test_dir(str(chpl_home))
+    localdir = sub_test_util.get_local_dir(testdir)
+    return f"{localdir}/{basename}"
+
 def main(argv):
+    sub_test_util.printStartOfTestMsg(time.localtime())
     global verbose
     failfast = False
     if "-f" in argv or "--force" in argv:
@@ -334,7 +352,10 @@ def main(argv):
         runCmd(cmd)
     if verbose:
         print("Running tests")
-    prog = unittest.main(argv=argv, failfast=failfast, exit=False)
+    start_time = time.time()
+    sub_test_util.printTestName(_nice_output_name("co-locales"))
+    prog = unittest.main(argv=argv, failfast=failfast, exit=False,
+                         testRunner=StdoutTestRunner)
 
     # Produce output that start_test can parse. To start_test this is a single
     # test. Report report success if all tests succeeded, an error if any
@@ -347,6 +368,11 @@ def main(argv):
             print("[Error running tests in %s]" % name)
         else:
             print("[Success matching tests in %s]" % name)
+
+    elapsed = time.time() - start_time
+    sub_test_util.printEndOfTestMsg(_nice_output_name("co-locales"), elapsed)
+    d = Path(os.path.dirname(os.path.abspath(__file__)))
+    sys.stdout.write("[Finished subtest {}]\n".format(d))
 
 if __name__ == '__main__':
     main(sys.argv)

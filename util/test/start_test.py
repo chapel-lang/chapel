@@ -1518,6 +1518,12 @@ def set_up_executables():
                 )
                 finish()
             chpl_system_prediff.append(prediff)
+    if launcher in ("mpirun4ofi", "slurm-gasnetrun_mpi"):
+        prediff_for_mpirun4ofi = os.path.join(
+            util_dir, "test", "prediff-for-mpirun4ofi"
+        )
+        if prediff_for_mpirun4ofi not in chpl_system_prediff:
+            chpl_system_prediff.append(prediff_for_mpirun4ofi)
     if "slurm" in launcher:
         # With Slurm-based launcher, auto-run prediff-for-slurm.
         prediff_for_slurm = os.path.join(util_dir, "test", "prediff-for-slurm")
@@ -1533,14 +1539,6 @@ def set_up_executables():
         prediff_for_ucx = os.path.join(util_dir, "test", "prediff-for-ucx")
         if prediff_for_ucx not in chpl_system_prediff:
             chpl_system_prediff.append(prediff_for_ucx)
-    if "mpirun4ofi" == launcher:
-        # With mpirun4ofi-based launcher, auto-run prediff-for-mpirun4ofi.
-        prediff_for_mpirun4ofi = os.path.join(
-            util_dir, "test", "prediff-for-mpirun4ofi"
-        )
-        if prediff_for_mpirun4ofi not in chpl_system_prediff:
-            chpl_system_prediff.append(prediff_for_mpirun4ofi)
-
     # TODO: remove this when
     # https://github.com/chapel-lang/chapel/issues/27262 is resolved
     if "darwin" == host_platform:

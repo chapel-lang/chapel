@@ -238,6 +238,16 @@ def getDir(compiler):
 
     return localdir
 
+class StdoutTestRunner(unittest.TextTestRunner):
+    def __init__(self, **kwargs):
+        super().__init__(stream=sys.stdout, **kwargs)
+
+def _nice_output_name(basename) -> str:
+    testdir = sub_test_util.get_test_dir(str(chpl_home))
+    localdir = sub_test_util.get_local_dir(testdir)
+    return f"{localdir}/{basename}"
+
+
 def main(argv):
     sub_test_util.printStartOfTestMsg(time.localtime())
     global verbose
@@ -276,8 +286,9 @@ def main(argv):
     if verbose:
         print("Running tests")
     start_time = time.time()
-    sub_test_util.printTestName("reservation")
-    prog = unittest.main(argv=argv, failfast=failfast, exit=False)
+    sub_test_util.printTestName(_nice_output_name("reservation"))
+    prog = unittest.main(argv=argv, failfast=failfast, exit=False,
+                         testRunner=StdoutTestRunner)
 
     # Produce output that start_test can parse. To start_test this is a single
     # test. Report report success if all tests succeeded, an error if any
@@ -292,8 +303,9 @@ def main(argv):
             print("[Success matching tests in %s]" % name)
 
     elapsed = time.time() - start_time
-    sub_test_util.printEndOfTestMsg("reservation", elapsed)
-    sys.stdout.write("[Finished subtest {}]\n".format("reservation"))
+    sub_test_util.printEndOfTestMsg(_nice_output_name("reservation"), elapsed)
+    d = Path(os.path.dirname(os.path.abspath(__file__)))
+    sys.stdout.write("[Finished subtest {}]\n".format(d))
 
 if __name__ == '__main__':
     main(sys.argv)
