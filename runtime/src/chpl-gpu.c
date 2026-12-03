@@ -42,7 +42,7 @@ bool chpl_gpu_use_stream_per_task = true;
 #include "chpl-linefile-support.h"
 #include "chpl-env-gen.h"
 #include "chpl-env.h"
-#include "chpl-gen-includes.h"
+#include "chpl-cached-comm-macros.h"
 #include "chpl-privatization.h"
 
 #include "gpu/chpl-gpu-reduce-util.h"
@@ -986,7 +986,7 @@ void chpl_gpu_comm_put(c_nodeid_t dst_node, c_sublocid_t dst_subloc, void *dst,
   }
   else {
     // destination is on the host, we can do a direct put
-    chpl_gen_comm_put(src_data, dst_node, dst, size, commID, ln, fn);
+    chpl_cached_comm_put(src_data, dst_node, dst, size, commID, ln, fn);
   }
 
   if (src_subloc >= 0) {
@@ -1015,7 +1015,7 @@ void chpl_gpu_comm_get(c_sublocid_t dst_subloc, void *dst,
   }
   else {
     // source is on the host, we can do a direct put
-    chpl_gen_comm_get(dst_buff, src_node, src, size, commID, ln, fn);
+    chpl_cached_comm_get(dst_buff, src_node, src, size, commID, ln, fn);
   }
 
   if (dst_subloc >= 0) {

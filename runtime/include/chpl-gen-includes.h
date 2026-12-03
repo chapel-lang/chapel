@@ -28,20 +28,6 @@
 // TODO: Check if any of these are redundant with functions in chpl-wide-ptr-fns.h.
 //
 
-// TODO: Transitional; remove once the compiler selects this dispatch.
-#ifndef CHPL_GEN_COMM_TRANSITIONAL_INSTANTIATED
-#define CHPL_GEN_COMM_TRANSITIONAL_INSTANTIATED
-#define CHPL_COMM_FN_NAME(op) chpl_gen_comm_##op
-#define CALL_COMM_FUNCTION(op, args)              \
-  do {                                            \
-    if (chpl_cache_enabled_for_runtime())         \
-      chpl_cache_comm_##op args;                  \
-    else                                          \
-      chpl_comm_##op args;                        \
-  } while (0)
-#include "chpl-comm-compiler-macros-impl.h"
-#include "chpl-comm-compiler-llvm-support.h"
-#endif
 #include "chpl-locale-model.h"
 #include "chpl-prginfo.h"
 #include "chpl-tasks.h"

@@ -25,7 +25,7 @@
 #include <stdio.h>
 
 #include "chpl-mem-sys.h"
-#include "chpl-gen-includes.h"
+#include "chpl-cached-comm-macros.h"
 
 
 void debuggerBreakHere(void) {printf("%s", "");}
@@ -37,8 +37,8 @@ void* chpl_debug_get(void* locale, void* addr, size_t size) {
   if (ret == NULL) {
     chpl_rt_error("Out of memory in chpl_debug_get", 0, 0);
   }
-  chpl_gen_comm_get(ret, chpl_rt_nodeFromLocaleID(*localeID), addr,
-                    numBytes, CHPL_COMM_UNKNOWN_ID, -1, 0);
+  chpl_cached_comm_get(ret, chpl_rt_nodeFromLocaleID(*localeID), addr,
+                       numBytes, CHPL_COMM_UNKNOWN_ID, -1, 0);
   return ret;
 }
 void chpl_debug_free(void* ptr) {
