@@ -40,6 +40,28 @@ async def client(lsp_client: LanguageClient):
     await lsp_client.shutdown_session()
 
 
+@pytest_lsp.fixture(
+    config=ClientServerConfig(
+        server_command=[
+            sys.executable,
+            CLS_PATH(),
+            "--resolver",
+            "--param-inlays",
+            "--type-inlays",
+            "--no-literal-arg-inlays",
+            "--no-return-type-inlays",
+            "--end-markers=none",
+        ],
+        client_factory=get_base_client,
+    )
+)
+async def client_with_types(lsp_client: LanguageClient):
+    params = InitializeParams(capabilities=ClientCapabilities())
+    await lsp_client.initialize_session(params)
+    yield
+    await lsp_client.shutdown_session()
+
+
 @pytest.mark.asyncio
 async def test_param_inlays_prim(client: LanguageClient):
     """
@@ -91,6 +113,31 @@ async def test_param_inlays_prim(client: LanguageClient):
         )
 
         await check_param_inlay_hints(client, doc, rng((0, 0), (1, 0)), [])
+
+
+@pytest.mark.asyncio
+async def test_param_and_type_inlays_in_called_function(
+    client_with_types: LanguageClient,
+):
+    """
+    Keep both param-value and type hints, but do not duplicate either one
+    through common inlays.
+    """
+    file = """
+            proc foo() {
+              param n = 1 + 2;
+            }
+            foo();
+           """
+
+    inlays = [
+        (pos((1, 9)), "param value is 3", None),
+        (pos((1, 9)), ": int(64)", None),
+    ]
+    async with source_file(client_with_types, file) as doc:
+        await check_inlay_hints(
+            client_with_types, doc, rng((0, 0), endpos(file)), inlays
+        )
 
 
 @pytest.mark.asyncio

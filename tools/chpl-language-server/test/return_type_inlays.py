@@ -207,6 +207,53 @@ async def client(lsp_client: LanguageClient):
     await lsp_client.shutdown_session()
 
 
+@pytest_lsp.fixture(
+    config=ClientServerConfig(
+        server_command=[
+            sys.executable,
+            CLS_PATH(),
+            "--resolver",
+            "--return-type-inlays",
+            "--no-generic-return-type-inlays",
+            "--no-type-inlays",
+            "--no-param-inlays",
+            "--no-literal-arg-inlays",
+            "--end-markers=none",
+        ],
+        client_factory=get_base_client,
+    )
+)
+async def client_no_generic_return_inlays(lsp_client: LanguageClient):
+    params = InitializeParams(capabilities=ClientCapabilities())
+    await lsp_client.initialize_session(params)
+    yield
+    await lsp_client.shutdown_session()
+
+
+@pytest_lsp.fixture(
+    config=ClientServerConfig(
+        server_command=[
+            sys.executable,
+            CLS_PATH(),
+            "--resolver",
+            "--return-type-inlays",
+            "--generic-return-type-inlays",
+            "--no-common-inlays",
+            "--no-type-inlays",
+            "--no-param-inlays",
+            "--no-literal-arg-inlays",
+            "--end-markers=none",
+        ],
+        client_factory=get_base_client,
+    )
+)
+async def client_no_common_return_inlays(lsp_client: LanguageClient):
+    params = InitializeParams(capabilities=ClientCapabilities())
+    await lsp_client.initialize_session(params)
+    yield
+    await lsp_client.shutdown_session()
+
+
 @pytest.mark.asyncio
 async def test_fn_type_inlay_concrete_int(client: LanguageClient):
     """
@@ -231,6 +278,116 @@ async def test_fn_type_inlay_concrete_real(client: LanguageClient):
         client,
         [FnDecl("foo", return_expr="42.0", expected_type="real(64)")],
     )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("file", "expected_inlays"),
+    [
+        pytest.param(
+            "proc foo() {}\n", [(pos((0, 10)), "void")], id="uncalled"
+        ),
+        pytest.param(
+            "proc foo() {}\nfoo();\n",
+            [(pos((0, 10)), "void")],
+            id="called",
+        ),
+        pytest.param(
+            "proc foo() { return; }\nfoo();\n",
+            [(pos((0, 10)), "void")],
+            id="explicit-return",
+        ),
+        pytest.param(
+            "proc foo(): void {}\n", [], id="uncalled-explicit-return-type"
+        ),
+        pytest.param(
+            "proc foo(): void {}\nfoo();\n", [], id="explicit-return-type"
+        ),
+    ],
+)
+async def test_fn_type_inlay_concrete_void(
+    client: LanguageClient,
+    file: str,
+    expected_inlays: List[Tuple[Position, str]],
+):
+    async with source_file(client, file) as doc:
+        await check_type_inlay_hints(
+            client, doc, rng((0, 0), endpos(file)), expected_inlays
+        )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("call_count", [1, 2])
+async def test_fn_type_inlay_called_concrete(
+    client: LanguageClient, call_count: int
+):
+    """
+    Calls must not add common return type inlays over an existing concrete inlay.
+    """
+    await check_fn_variants(
+        client,
+        [
+            FnDecl("foo", return_expr="42", expected_type="int(64)"),
+            *[FnCall("foo") for _ in range(call_count)],
+        ],
+    )
+
+
+@pytest.mark.asyncio
+async def test_fn_type_inlay_nested_concrete_calls(client: LanguageClient):
+    """
+    Calls nested in another function's body must not duplicate concrete
+    return type inlays.
+    """
+    file = """
+            proc bar(x: uint(8)) { return 1; }
+            proc foo() { return bar(0:uint(8)); }
+            foo();
+           """
+    inlays = [
+        (pos((0, 20)), "int(64)"),
+        (pos((1, 10)), "int(64)"),
+    ]
+    async with source_file(client, file) as doc:
+        await check_type_inlay_hints(
+            client, doc, rng((0, 0), endpos(file)), inlays
+        )
+
+
+@pytest.mark.asyncio
+async def test_fn_type_inlay_common_when_generic_inlays_disabled(
+    client_no_generic_return_inlays: LanguageClient,
+):
+    file = """
+            proc id(x) do return x;
+            id(1);
+           """
+    inlays = [(pos((0, 10)), "int(64)")]
+    async with source_file(client_no_generic_return_inlays, file) as doc:
+        await check_type_inlay_hints(
+            client_no_generic_return_inlays,
+            doc,
+            rng((0, 0), endpos(file)),
+            inlays,
+        )
+
+
+@pytest.mark.asyncio
+async def test_fn_type_inlay_generic_when_common_inlays_disabled(
+    client_no_common_return_inlays: LanguageClient,
+):
+    file = """
+            proc id(x) do return x;
+            id(1);
+           """
+    inlays = [(pos((0, 10)), "x.type")]
+    async with source_file(client_no_common_return_inlays, file) as doc:
+        await check_type_inlay_hints(
+            client_no_common_return_inlays,
+            doc,
+            rng((0, 0), endpos(file)),
+            inlays,
+        )
 
 
 @pytest.mark.asyncio

@@ -833,6 +833,14 @@ class ChapelLanguageServer(LanguageServer):
             data=data,
         )
 
+    @staticmethod
+    def _inlay_hint_key(inlay: InlayHint) -> Tuple[int, int, str]:
+        if isinstance(inlay.label, str):
+            label = inlay.label
+        else:
+            label = "".join(part.value for part in inlay.label)
+        return (inlay.position.line, inlay.position.character, label)
+
     def get_fn_inlays(
         self,
         decl: NodeAndRange,
@@ -881,6 +889,7 @@ class ChapelLanguageServer(LanguageServer):
             not self.return_type_inlays
             or not self.common_inlays
             or not self.use_resolver
+            or existing_inlays
         ):
             return []
 
@@ -897,15 +906,6 @@ class ChapelLanguageServer(LanguageServer):
         #   matches the existing one.
         insts = list(fi.context.instantiations(fn.unique_id()))
         if len(insts) == 0:
-            return []
-
-        # if there are instantiations and its a generic inlay, we should not show common inlays
-        if (
-            len(insts) >= 1
-            and len(existing_inlays) == 1
-            and existing_inlays[0].data
-            and existing_inlays[0].data.get("is_generic")
-        ):
             return []
 
         type_strs = set()
@@ -1651,6 +1651,14 @@ def run_lsp():
             # TODO: common inlays should be extended to params as well as types
             #       both for types of params and values of params
             common_decl_inlays = ls.get_common_decl_inlays(decl, fi)
+            existing_decl_hints = {
+                ls._inlay_hint_key(hint) for hint in decl_inlays
+            }
+            common_decl_inlays = [
+                hint
+                for hint in common_decl_inlays
+                if ls._inlay_hint_key(hint) not in existing_decl_hints
+            ]
             common_fn_inlays = ls.get_common_fn_inlays(decl, fi, fn_inlays)
             inlays.extend(common_decl_inlays)
             inlays.extend(common_fn_inlays)
