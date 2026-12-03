@@ -42,7 +42,7 @@ bool chpl_gpu_use_stream_per_task = true;
 #include "chpl-linefile-support.h"
 #include "chpl-env-gen.h"
 #include "chpl-env.h"
-#include "chpl-comm-compiler-macros.h"
+#include "chpl-gen-includes.h"
 #include "chpl-privatization.h"
 
 #include "gpu/chpl-gpu-reduce-util.h"

@@ -26,7 +26,7 @@
 
 #include "chpl-align.h"
 #include "chpl-comm.h"
-#include "chpl-comm-compiler-macros.h"
+#include "chpl-gen-includes.h"
 #include "chpl-comm-diags.h"
 #include "chpl-comm-callbacks.h"
 #include "chpl-comm-callbacks-internal.h"
