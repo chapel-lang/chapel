@@ -50,7 +50,11 @@ def main():
             )
             sub_test.printEndOfTestMsg(test_name, 0)
 
-    compiler = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else None
+    compiler = (
+        sys.argv[1]
+        if len(sys.argv) > 1 and not sys.argv[1].startswith("-")
+        else None
+    )
     module_args = sys.argv[2:] if compiler is not None else sys.argv[1:]
     env = os.environ.copy()
     python_paths = [str(test_util_dir), str(chplenv_dir)]
