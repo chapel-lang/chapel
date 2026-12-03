@@ -16,6 +16,18 @@ inputs:
     description: Space separated make targets (and variable assignments) to build
     required: false
     default: "all test-venv spectests"
+  build-steps:
+    description: >-
+      Bash commands to build Chapel, run instead of `make <make-targets>` in the
+      same shell as `setup`. `$num_procs` and `$CI_MAKE_TARGETS` are available.
+    required: false
+    default: ""
+  build:
+    description: >-
+      Whether to build Chapel. Set to "false" to only run tests against an
+      existing build, e.g. from an earlier use of this action in the same job.
+    required: false
+    default: "true"
   test-paths:
     description: Space separated test files/directories for start_test (globs are expanded)
     required: false
@@ -29,6 +41,11 @@ inputs:
     required: false
     default: "true"
 
+outputs:
+  built:
+    description: Whether Chapel was built successfully ("true"), or the build was skipped or failed ("false")
+    value: ${{ steps.build-and-test.outputs.built || 'false' }}
+
 runs:
   using: composite
   steps:
@@ -38,6 +55,8 @@ runs:
       env:
         CI_SETUP: ${{ inputs.setup }}
         CI_MAKE_TARGETS: ${{ inputs.make-targets }}
+        CI_BUILD_STEPS: ${{ inputs.build-steps }}
+        CI_BUILD: ${{ inputs.build }}
         CI_TEST_PATHS: ${{ inputs.test-paths }}
         CI_START_TEST_ARGS: ${{ inputs.start-test-args }}
         CI_PARALLEL: ${{ inputs.parallel }}
@@ -59,14 +78,26 @@ runs:
 
         echo "::group::Build Chapel"
         build_status=0
-        # shellcheck disable=SC2086 # intentionally word split
-        make -j"$num_procs" $CI_MAKE_TARGETS || build_status=$?
+        if [[ "$CI_BUILD" != "true" ]]; then
+          echo "Skipping the Chapel build"
+        elif [[ -n "$CI_BUILD_STEPS" ]]; then
+          set +e
+          (set -e; eval "$CI_BUILD_STEPS")
+          build_status=$?
+          set -e
+        else
+          # shellcheck disable=SC2086 # intentionally word split
+          make -j"$num_procs" $CI_MAKE_TARGETS || build_status=$?
+        fi
         echo "::endgroup::"
         if [[ $build_status -ne 0 ]]; then
           message="Chapel build failed (exit code $build_status); tests were not run."
           echo "::error::$message"
           printf '%s\n' "$message" > "$failures"
           exit "$build_status"
+        fi
+        if [[ "$CI_BUILD" == "true" ]]; then
+          echo "built=true" >> "$GITHUB_OUTPUT"
         fi
 
         echo "::group::Run tests"

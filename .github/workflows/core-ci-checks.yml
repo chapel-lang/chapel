@@ -666,6 +666,230 @@ jobs:
         run: |
           ./util/cron/test-networking-packages.bash
 
+  # Shorter versions of some extended and full paratest configurations, limited to the
+  # test directories a PR changes, so issues show up before the merge queue.
+  # Only runs on PRs (not the merge queue or nightly), which run the full versions.
+  plan-changed-tests:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-slim
+    outputs:
+      has-tests: ${{ steps.plan.outputs.has-tests }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: changes
+        with:
+          list-files: json
+          # any added, modified, or deleted file (renames count as both)
+          filters: |
+            tests:
+              - 'test/**'
+      - name: determine changed test directories and configurations
+        id: plan
+        if: steps.changes.outputs.tests == 'true'
+        shell: python3 {0}
+        env:
+          CHANGED_FILES: ${{ steps.changes.outputs.tests_files }}
+        run: |
+          import json, os, re, subprocess
+
+          def load_yaml(path):
+              # hack to use yq, yq is readily available and pyyaml is not
+              return json.loads(subprocess.run(["yq", "-o=json", ".", path], check=True,
+                                               capture_output=True, text=True).stdout)
+
+          # load the paratest settings from the ga-paratest workflow
+          PARATEST_CONFIGS = ["linux64", "linux64-gasnet-everything", "quickstart", "darwin"]
+          GPU_PARATEST_CONFIG = "gpu-cpu"
+          PARATEST_WORKFLOW = ".github/workflows/ga-paratest.yml"
+          paratest_inputs = load_yaml(PARATEST_WORKFLOW)["on"]["workflow_call"]["inputs"]
+          defaults = {name: spec.get("default", "") for name, spec in paratest_inputs.items()}
+          paratest_jobs = [
+              (workflow, job)
+              for workflow in ["extended-ci-checks.yml", "full-ci-checks.yml"]
+              for job in load_yaml(f".github/workflows/{workflow}")["jobs"].values()
+              if job.get("uses", "").endswith("/" + PARATEST_WORKFLOW)
+          ]
+          CONFIGS = {}
+          for workflow, job in paratest_jobs:
+              inputs = {**defaults, **job.get("with", {})}
+              config = inputs["configuration"]
+              if config in CONFIGS:
+                  raise SystemExit(f"Duplicate paratest configuration {config} in {workflow}")
+              CONFIGS[config] = {
+                  "runner": inputs["runner"],
+                  "use_container": inputs["use-container"],
+                  "container_options": inputs["container-options"],
+                  "pre_build_steps": inputs["pre-build-steps"],
+                  "cron_script": inputs["cron-script"],
+                  "make_targets": inputs["make-targets"],
+                  "build_steps": inputs["build-steps"],
+                  "futures_mode": inputs["futures-mode"],
+                  "start_test_args": inputs["start-test-args"],
+                  # same fallback as ga-paratest.yml's build job
+                  "ccache_key": inputs["ccache-key"] or f"ccache-build-{config}",
+              }
+          missing = {*PARATEST_CONFIGS, GPU_PARATEST_CONFIG} - CONFIGS.keys()
+          if missing:
+              raise SystemExit(f"Paratest configurations not found in the extended or full checks: {sorted(missing)}")
+
+          # extra start_test runs (one set of flags per run) that reuse the configuration's build
+          EXTRA_START_TEST_ARGS = {
+              "linux64": ["-compopts --fast", "-memleaks", "-compopts --verify", "-compopts --baseline"],
+          }
+          # test-changed-tests has a fixed number of steps for the extra runs
+          MAX_EXTRA_RUNS = 4
+          for config, settings in CONFIGS.items():
+              extra = EXTRA_START_TEST_ARGS.get(config, [])
+              if len(extra) > MAX_EXTRA_RUNS:
+                  raise SystemExit(f"{config}: at most {MAX_EXTRA_RUNS} extra start_test runs are supported")
+              settings["extra_start_test_args"] = extra
+
+          def has_sub_test(d):
+              return os.access(os.path.join(d, "sub_test"), os.X_OK)
+
+          dirs = set()
+          for f in json.loads(os.environ["CHANGED_FILES"]):
+              d = os.path.dirname(f)
+              # nothing to test if the directory does not exist
+              if not os.path.isdir(d):
+                  continue
+              # skip files directly in test/ for safety, leave it to the extended checks
+              if d == "test":
+                  continue
+              # start_test does not descend below a custom sub_test, so test from the topmost one
+              parts = d.split("/")
+              for i in range(2, len(parts) + 1):
+                  if has_sub_test("/".join(parts[:i])):
+                      d = "/".join(parts[:i])
+                      break
+              if not re.fullmatch(r"[A-Za-z0-9_./+-]+", d):
+                  print(f"::warning::Skipping test directory with unsupported characters: {d}")
+                  continue
+              dirs.add(d)
+
+          def is_gpu(d):
+              return d.startswith("test/gpu/") and not (
+                  d == "test/gpu/nongpu" or d.startswith("test/gpu/nongpu/"))
+
+          gpu_dirs = sorted(d for d in dirs if is_gpu(d))
+          other_dirs = sorted(d for d in dirs if not is_gpu(d))
+          include = []
+          if other_dirs:
+              for config in PARATEST_CONFIGS:
+                  include.append({"config": config, "test_paths": " ".join(other_dirs),
+                                  **CONFIGS[config]})
+          if gpu_dirs:
+              include.append({"config": GPU_PARATEST_CONFIG, "test_paths": " ".join(gpu_dirs),
+                              **CONFIGS[GPU_PARATEST_CONFIG]})
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              if include:
+                  f.write("| configuration | test directories (not recursive) |\n|---|---|\n")
+                  for job in include:
+                      f.write(f'| {job["config"]} | {"<br>".join(job["test_paths"].split())} |\n')
+              else:
+                  f.write("No changed test directories to run.\n")
+          print(json.dumps(include, indent=2))
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write(f"has-tests={'true' if include else 'false'}\n")
+              f.write("matrix=" + json.dumps({"include": include}, separators=(",", ":")) + "\n")
+
+  test-changed-tests:
+    name: Test changed tests (${{ matrix.config }})
+    needs: plan-changed-tests
+    if: needs.plan-changed-tests.outputs.has-tests == 'true'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    container:
+      image: ${{ matrix.use_container && inputs.CHAPEL_CI_IMAGE || '' }}
+      options: --user chpl-tester ${{ matrix.container_options }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.github_token }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan-changed-tests.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: set up ccache
+        uses: hendrikmuhs/ccache-action@e91f31892a1d1b8c44424b1a94c0b7f52d337168 # v1.2.26
+        with:
+          key: ${{ matrix.ccache_key }}
+          save: false
+      - name: test runner setup
+        run: |
+          source "./util/ga/paratest-runner-setup.bash"
+      - name: Compile Chapel and run changed tests
+        id: build-and-test
+        uses: ./.github/actions/build-and-test-chapel # zizmor: ignore[self-repository] -- $/ fails to unpack this repo's dangling symlinks: actions/runner#4626
+        env:
+          PRE_BUILD_STEPS: ${{ matrix.pre_build_steps }}
+          CRON_SCRIPT: ${{ matrix.cron_script }}
+          # the default build-steps read the targets from here
+          MAKE_TARGETS_TO_BUILD: ${{ matrix.make_targets }}
+        with:
+          setup: |
+            DO_BUILD_ONLY=1 DO_RUN_ONLY=1 source "./util/ga/paratest-pre-run.bash"
+          build-steps: ${{ matrix.build_steps }}
+          test-paths: ${{ matrix.test_paths }}
+          start-test-args: --no-recurse --futures-mode ${{ matrix.futures_mode }} ${{ matrix.start_test_args }}
+      # extra runs reuse the build above; one step per slot in the plan's MAX_EXTRA_RUNS
+      - name: Rerun changed tests with ${{ matrix.extra_start_test_args[0] }}
+        if: ${{ !cancelled() && steps.build-and-test.outputs.built == 'true' && matrix.extra_start_test_args[0] }}
+        uses: ./.github/actions/build-and-test-chapel # zizmor: ignore[self-repository] -- $/ fails to unpack this repo's dangling symlinks: actions/runner#4626
+        env:
+          PRE_BUILD_STEPS: ${{ matrix.pre_build_steps }}
+          CRON_SCRIPT: ${{ matrix.cron_script }}
+        with:
+          setup: |
+            DO_BUILD_ONLY=1 DO_RUN_ONLY=1 source "./util/ga/paratest-pre-run.bash"
+          build: "false"
+          test-paths: ${{ matrix.test_paths }}
+          start-test-args: --no-recurse --futures-mode ${{ matrix.futures_mode }} ${{ matrix.start_test_args }} ${{ matrix.extra_start_test_args[0] }}
+      - name: Rerun changed tests with ${{ matrix.extra_start_test_args[1] }}
+        if: ${{ !cancelled() && steps.build-and-test.outputs.built == 'true' && matrix.extra_start_test_args[1] }}
+        uses: ./.github/actions/build-and-test-chapel # zizmor: ignore[self-repository] -- $/ fails to unpack this repo's dangling symlinks: actions/runner#4626
+        env:
+          PRE_BUILD_STEPS: ${{ matrix.pre_build_steps }}
+          CRON_SCRIPT: ${{ matrix.cron_script }}
+        with:
+          setup: |
+            DO_BUILD_ONLY=1 DO_RUN_ONLY=1 source "./util/ga/paratest-pre-run.bash"
+          build: "false"
+          test-paths: ${{ matrix.test_paths }}
+          start-test-args: --no-recurse --futures-mode ${{ matrix.futures_mode }} ${{ matrix.start_test_args }} ${{ matrix.extra_start_test_args[1] }}
+      - name: Rerun changed tests with ${{ matrix.extra_start_test_args[2] }}
+        if: ${{ !cancelled() && steps.build-and-test.outputs.built == 'true' && matrix.extra_start_test_args[2] }}
+        uses: ./.github/actions/build-and-test-chapel # zizmor: ignore[self-repository] -- $/ fails to unpack this repo's dangling symlinks: actions/runner#4626
+        env:
+          PRE_BUILD_STEPS: ${{ matrix.pre_build_steps }}
+          CRON_SCRIPT: ${{ matrix.cron_script }}
+        with:
+          setup: |
+            DO_BUILD_ONLY=1 DO_RUN_ONLY=1 source "./util/ga/paratest-pre-run.bash"
+          build: "false"
+          test-paths: ${{ matrix.test_paths }}
+          start-test-args: --no-recurse --futures-mode ${{ matrix.futures_mode }} ${{ matrix.start_test_args }} ${{ matrix.extra_start_test_args[2] }}
+      - name: Rerun changed tests with ${{ matrix.extra_start_test_args[3] }}
+        if: ${{ !cancelled() && steps.build-and-test.outputs.built == 'true' && matrix.extra_start_test_args[3] }}
+        uses: ./.github/actions/build-and-test-chapel # zizmor: ignore[self-repository] -- $/ fails to unpack this repo's dangling symlinks: actions/runner#4626
+        env:
+          PRE_BUILD_STEPS: ${{ matrix.pre_build_steps }}
+          CRON_SCRIPT: ${{ matrix.cron_script }}
+        with:
+          setup: |
+            DO_BUILD_ONLY=1 DO_RUN_ONLY=1 source "./util/ga/paratest-pre-run.bash"
+          build: "false"
+          test-paths: ${{ matrix.test_paths }}
+          start-test-args: --no-recurse --futures-mode ${{ matrix.futures_mode }} ${{ matrix.start_test_args }} ${{ matrix.extra_start_test_args[3] }}
+
   docs-checks:
     runs-on: ubuntu-slim
     env:
