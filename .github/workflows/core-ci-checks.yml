@@ -666,7 +666,7 @@ jobs:
         run: |
           ./util/cron/test-networking-packages.bash
 
-  # Shorter versions of the extended paratest configurations, limited to the
+  # Shorter versions of some extended and full paratest configurations, limited to the
   # test directories a PR changes, so issues show up before the merge queue.
   # Only runs on PRs (not the merge queue or nightly), which run the full versions.
   plan-changed-tests:
@@ -702,18 +702,27 @@ jobs:
                                                capture_output=True, text=True).stdout)
 
           # load the paratest settings from the ga-paratest workflow
-          PARATEST_CONFIGS = ["linux64", "linux64-gasnet-everything", "quickstart"]
+          PARATEST_CONFIGS = ["linux64", "linux64-gasnet-everything", "quickstart", "darwin"]
           GPU_PARATEST_CONFIG = "gpu-cpu"
           PARATEST_WORKFLOW = ".github/workflows/ga-paratest.yml"
           paratest_inputs = load_yaml(PARATEST_WORKFLOW)["on"]["workflow_call"]["inputs"]
           defaults = {name: spec.get("default", "") for name, spec in paratest_inputs.items()}
+          paratest_jobs = [
+              (workflow, job)
+              for workflow in ["extended-ci-checks.yml", "full-ci-checks.yml"]
+              for job in load_yaml(f".github/workflows/{workflow}")["jobs"].values()
+              if job.get("uses", "").endswith("/" + PARATEST_WORKFLOW)
+          ]
           CONFIGS = {}
-          for job_name, job in load_yaml(".github/workflows/extended-ci-checks.yml")["jobs"].items():
-              if not job.get("uses", "").endswith("/" + PARATEST_WORKFLOW):
-                  continue
+          for workflow, job in paratest_jobs:
               inputs = {**defaults, **job.get("with", {})}
               config = inputs["configuration"]
+              if config in CONFIGS:
+                  raise SystemExit(f"Duplicate paratest configuration {config} in {workflow}")
               CONFIGS[config] = {
+                  "runner": inputs["runner"],
+                  "use_container": inputs["use-container"],
+                  "container_options": inputs["container-options"],
                   "pre_build_steps": inputs["pre-build-steps"],
                   "cron_script": inputs["cron-script"],
                   "make_targets": inputs["make-targets"],
@@ -725,7 +734,7 @@ jobs:
               }
           missing = {*PARATEST_CONFIGS, GPU_PARATEST_CONFIG} - CONFIGS.keys()
           if missing:
-              raise SystemExit(f"Paratest configurations not found in the extended checks: {sorted(missing)}")
+              raise SystemExit(f"Paratest configurations not found in the extended or full checks: {sorted(missing)}")
 
           def has_sub_test(d):
               return os.access(os.path.join(d, "sub_test"), os.X_OK)
@@ -782,11 +791,11 @@ jobs:
     name: Test changed tests (${{ matrix.config }})
     needs: plan-changed-tests
     if: needs.plan-changed-tests.outputs.has-tests == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 180
     container:
-      image: ${{ inputs.CHAPEL_CI_IMAGE }}
-      options: --user chpl-tester
+      image: ${{ matrix.use_container && inputs.CHAPEL_CI_IMAGE || '' }}
+      options: --user chpl-tester ${{ matrix.container_options }}
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.github_token }}
