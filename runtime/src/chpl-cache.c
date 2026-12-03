@@ -3696,7 +3696,7 @@ struct rdcache_s* tls_cache_remote_data(void) {
   struct rdcache_s *cache = CHPL_TLS_GET(cache_remote_data);
   // Threads that aren't Chapel tasks have no per-task cache data, so they
   // bypass the cache.
-  if( !cache && chpl_cache_enabled() && chpl_task_isChapelTask()) {
+  if( !cache && chpl_cache_enabled_for_runtime() && chpl_task_isChapelTask()) {
     // check also if the cache has already been initialized
     chpl_bool local_is_inited;
 
@@ -3763,7 +3763,7 @@ void chpl_cache_init(void) {
     chpl_cache_warn_if_disabled();
   }
 
-  if( ! chpl_cache_enabled() ) {
+  if( ! chpl_cache_enabled_for_runtime() ) {
     return;
   }
 
@@ -4270,7 +4270,7 @@ int chpl_cache_mock_get(c_nodeid_t node, uint64_t raddr, size_t size)
   struct rdcache_s* cache = tls_cache_remote_data();
   int ret;
 
-  if (!chpl_cache_enabled())
+  if (!chpl_cache_enabled_for_runtime())
     chpl_internal_error("chpl_cache_mock_get called without --cache-remote");
 
   if (!cache)
