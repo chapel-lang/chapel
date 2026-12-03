@@ -1550,6 +1550,29 @@ static void genConfigGlobalsAndAbout(bool isHeader) {
   genChplProgramAbout(isHeader);
 }
 
+// Whether generated communication uses the remote cache is decided here
+// based on --cache-remote, rather than being checked at execution time.
+// When enabled, the cache is still bypassed when it cannot be used safely.
+void genCommDispatchSetup(FILE* outfile) {
+  fprintf(outfile, "#define CHPL_COMM_FN_NAME(op) chpl_gen_comm_##op\n");
+  if (fCacheRemote) {
+    fprintf(outfile,
+            "#define CALL_COMM_FUNCTION(op, args) \\\n"
+            "  do { \\\n"
+            "    if (chpl_cache_enabled()) \\\n"
+            "      chpl_cache_comm_##op args; \\\n"
+            "    else \\\n"
+            "      chpl_comm_##op args; \\\n"
+            "  } while (0)\n");
+  } else {
+    fprintf(outfile,
+            "#define CALL_COMM_FUNCTION(op, args) chpl_comm_##op args\n");
+  }
+  fprintf(outfile, "#include \"chpl-comm-compiler-macros-impl.h\"\n");
+  // Support functions for --llvm-wide-opt, which use chpl_gen_comm_*.
+  fprintf(outfile, "#include \"chpl-comm-compiler-llvm-support.h\"\n");
+}
+
 static void genFunctionTables() {
   genComment("Filename Lookup Table");
   genFilenameTable();
@@ -2294,6 +2317,7 @@ static void codegen_header(std::set<const char*> & cnames,
     genIncludeCommandLineHeaders(hdrfile);
 
     fprintf(hdrfile, "#include \"stdchpl.h\"\n");
+    genCommDispatchSetup(hdrfile);
 
 #ifdef HAVE_LLVM
     //include generated extern C header file

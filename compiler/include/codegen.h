@@ -206,6 +206,9 @@ extern std::map<std::string, int> commIDMap;
 // Freshly initialize gGenInfo, expecting it does not already exist.
 void initializeGenInfo(void);
 
+// Emit the definitions of the chpl_gen_comm_* communication functions.
+void genCommDispatchSetup(FILE* outfile);
+
 #ifdef HAVE_LLVM
 void setupClang(GenInfo* info, std::string rtmain);
 #endif

@@ -3234,6 +3234,17 @@ void runClang(const char* just_parse_filename) {
     clangOtherArgs.push_back("llvm/chapel_libc_wrapper.h");
 #endif
 
+    // Include the compiler-selected communication dispatch.
+    {
+      std::string commHeaderFilename =
+        genIntermediateFilename("chpl-gen-comm-dispatch.h");
+      FILE* fp = openfile(commHeaderFilename.c_str(), "w");
+      genCommDispatchSetup(fp);
+      closefile(fp);
+      clangOtherArgs.push_back("-include");
+      clangOtherArgs.push_back(commHeaderFilename);
+    }
+
     // Include extern C blocks
     if( fAllowExternC && gAllExternCode.filename ) {
       clangOtherArgs.push_back("-include");

@@ -57,14 +57,6 @@
 extern "C" {
 #endif
 
-//
-// Multi-locale macros used for compiler code generation
-//
-// Note: Macros starting with CHPL_COMM involve some kind of communication
-//
-
-#define CHPL_COMM_UNKNOWN_ID -1
-
 // There is no ordinary remote prefetch, so prefetching remote data is a no-op
 // when the cache is not selected.
 static inline
