@@ -2,7 +2,12 @@
 
 if [[ -n "$DO_BUILD_ONLY" ]]; then
   # put ccache executables at front of PATH
-  export PATH="/usr/lib/ccache:/usr/local/opt/ccache/libexec:$PATH"
+  if [[ "${RUNNER_OS:-}" == "macOS" ]]; then
+    ccache_libexec="$(brew --prefix ccache)/libexec"
+    export PATH="$ccache_libexec:$PATH"
+  else
+    export PATH="/usr/lib/ccache:/usr/local/opt/ccache/libexec:$PATH"
+  fi
 fi
 
 echo "$PRE_BUILD_STEPS" > "$RUNNER_TEMP/pre-build-steps.bash"
