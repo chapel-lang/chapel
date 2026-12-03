@@ -814,7 +814,7 @@ jobs:
           MAKE_TARGETS_TO_BUILD: ${{ matrix.make_targets }}
         with:
           setup: |
-            DO_BUILD_ONLY=1 DO_RUN_ONLY=1 source "./util/ga/paratest-pre-run-tests.bash"
+            DO_BUILD_ONLY=1 DO_RUN_ONLY=1 source "./util/ga/paratest-pre-run.bash"
           build-steps: ${{ matrix.build_steps }}
           test-paths: ${{ matrix.test_paths }}
           start-test-args: --no-recurse --futures-mode ${{ matrix.futures_mode }} ${{ matrix.start_test_args }}
