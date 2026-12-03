@@ -16,6 +16,12 @@ inputs:
     description: Space separated make targets (and variable assignments) to build
     required: false
     default: "all test-venv spectests"
+  build-steps:
+    description: >-
+      Bash commands to build Chapel, run instead of `make <make-targets>` in the
+      same shell as `setup`. `$num_procs` and `$CI_MAKE_TARGETS` are available.
+    required: false
+    default: ""
   test-paths:
     description: Space separated test files/directories for start_test (globs are expanded)
     required: false
@@ -38,6 +44,7 @@ runs:
       env:
         CI_SETUP: ${{ inputs.setup }}
         CI_MAKE_TARGETS: ${{ inputs.make-targets }}
+        CI_BUILD_STEPS: ${{ inputs.build-steps }}
         CI_TEST_PATHS: ${{ inputs.test-paths }}
         CI_START_TEST_ARGS: ${{ inputs.start-test-args }}
         CI_PARALLEL: ${{ inputs.parallel }}
@@ -59,8 +66,15 @@ runs:
 
         echo "::group::Build Chapel"
         build_status=0
-        # shellcheck disable=SC2086 # intentionally word split
-        make -j"$num_procs" $CI_MAKE_TARGETS || build_status=$?
+        if [[ -n "$CI_BUILD_STEPS" ]]; then
+          set +e
+          (set -e; eval "$CI_BUILD_STEPS")
+          build_status=$?
+          set -e
+        else
+          # shellcheck disable=SC2086 # intentionally word split
+          make -j"$num_procs" $CI_MAKE_TARGETS || build_status=$?
+        fi
         echo "::endgroup::"
         if [[ $build_status -ne 0 ]]; then
           message="Chapel build failed (exit code $build_status); tests were not run."
