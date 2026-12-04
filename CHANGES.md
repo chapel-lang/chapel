@@ -120,6 +120,7 @@ Improvements to Compile Times
 
 Error Messages / Semantic Checks
 --------------------------------
+* added filenames to halts/throws/stack traces in dynamically loaded programs
 
 Error Messages / Semantic Checks for Libraries
 ----------------------------------------------
@@ -181,6 +182,7 @@ Deprecated / Unstable / Removed Library Features
 
 Bug Fixes
 ---------
+* updated GPU specialization to not apply to exported procedures
 
 Bug Fixes for Libraries
 -----------------------
