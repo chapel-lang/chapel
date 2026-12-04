@@ -144,6 +144,7 @@ Launchers
 
 Documentation Improvements
 --------------------------
+* updated the style guide's capitalization guide to include `union`s
 
 Language Specification Improvements
 -----------------------------------
@@ -207,6 +208,7 @@ Developer-oriented changes: Process
 
 Developer-oriented changes: Documentation
 -----------------------------------------
+* updated the blog's literate Chapel file to allow underscores in metadata
 
 Developer-oriented changes: Syntactic / Naming Changes
 ------------------------------------------------------
