@@ -20,7 +20,7 @@ TODO:
 * mason -> Mason when used as noun
 * spellcheck
 * check ordering of categories relative to one another
-o remove empty sections
+* remove empty sections
 o check links
 
 version 2.11
@@ -43,44 +43,22 @@ Updates to Chapel Prerequisites
 -------------------------------
 * removed support for GCC 7 and 8
 
-Configuration / Build / Packaging Changes
------------------------------------------
-
 Updates to Chapel's Release Formats
 -----------------------------------
 * extended Chapel's Linux packages to support new configurations:
   - `CHPL_GPU=nvidia` and multi-locale GPU programs
   - `CHPL_LIB_PIC=pic` and therefore dynamic loading
   - address sanitizer builds for `comm=none`  
-  (see https://chapel-lang.org/docs/2.11/platforms/linux.html#package-install)
 * reduced the size of Chapel's Docker images
 * removed remaining Python bytecode files in the Chapel release tarball
-
-Syntactic / Naming Changes
---------------------------
-
-New Language Features
----------------------
 
 Language Feature Improvements
 -----------------------------
 * added full support for using classes across dynamic library boundaries
 
-Semantic Changes / Changes to the Language Definition
------------------------------------------------------
-
-Namespace Changes
------------------
-
-New Standard Library Features
------------------------------
-
 Changes / Feature Improvements in Standard Libraries
 ----------------------------------------------------
 * reduced resources consumed by `wait()`s in the `Subprocess` module
-
-New Package Module Features
----------------------------
 
 Changes / Feature Improvements in Package Modules
 -------------------------------------------------
@@ -89,18 +67,6 @@ Changes / Feature Improvements in Package Modules
 * significantly improved the ergonomics of dynamically loading libraries  
   (see https://chapel-lang.org/docs/2.11/modules/packages/DynamicLibrary.html)
 * added support for non-blocking IO to the `Socket` package module
-
-New Standard Layout and Distribution Features
----------------------------------------------
-
-Name Changes for Standard Layouts and Distributions
----------------------------------------------------
-
-Name Changes in Libraries
--------------------------
-
-`chpl-language-server` (CLS) / VSCode / Editor Improvements
------------------------------------------------------------
 
 Linter / `chplcheck` Improvements
 ---------------------------------
@@ -112,31 +78,13 @@ Package Manager / Mason Improvements
 * added an ability to specialize the Mason build using `MASON_COMPOPTS=...`  
   (e.g., `make mason MASON_COMPOPTS=--fast`)
 
-`chpldoc` Improvements
-----------------------
-
 `chapel-py` Improvements
 ------------------------
 * added `Context.parse_text()` for parsing plain strings in `chapel-py`
 
-Debugging Improvements
-----------------------
-
-Syntax Highlighters
--------------------
-
-Other Tool Improvements
------------------------
-
 Performance Optimizations / Improvements
 ----------------------------------------
 * optimized loading of dynamic library symbols when running on multiple locales
-
-Memory Improvements
--------------------
-
-GPU Computing
--------------
 
 Compiler Flags
 --------------
@@ -192,9 +140,6 @@ Portability / Build Improvements for GPUs
 * withdrew support for CUDA 11 when using LLVM 23
 * improved the auto-detection of CUDA
 
-Generated Executable Flags
---------------------------
-
 Launchers
 ---------
 * added support for oversubscription to the `mpirun` launcher
@@ -205,27 +150,15 @@ Documentation Improvements
   (see https://chapel-lang.org/docs/2.11/platforms/linux.html#package-install)
 * updated the style guide's capitalization guide to include `union`s
 
-Language Specification Improvements
------------------------------------
-
-Documentation Improvements for Libraries
-----------------------------------------
-
 Documentation Improvements for Tools
 ------------------------------------
 * documented new Pulsar support for Chapel  
   (see https://chapel-lang.org/docs/2.11/usingchapel/editor-support.html#pulsar)
 
-Documentation Improvements to the 'man' Pages
----------------------------------------------
-
 Platform-Specific Documentation Improvements
 --------------------------------------------
 * refreshed the prereqs documents to reflect currently supported OS versions  
   (see https://chapel-lang.org/docs/2.11/usingchapel/prereqs.html#installation)
-
-Technical Note Improvements
----------------------------
 
 Example Codes
 -------------
@@ -238,12 +171,6 @@ Runtime Library Improvements
 Third-Party Software Changes
 ----------------------------
 * updated the bundled version of LLVM to 23.1.6
-
-Deprecated / Unstable / Removed Language Features
--------------------------------------------------
-
-Deprecated / Unstable / Removed Library Features
-------------------------------------------------
 
 Bug Fixes
 ---------
@@ -269,12 +196,6 @@ Bug Fixes for Tools
 * fixed a bug in which Mason didn't set `CHPL_HOME` for certain prerequisites
 * fixed crashes when exiting `CHPL_COMM=gasnet` programs within the debugger
 
-Bug Fixes for Documentation
----------------------------
-
-Bug Fixes for Release Formats
------------------------------
-
 Bug Fixes for Build Issues
 --------------------------
 * fixed a bug in which newer `libc++` versions caused compilation errors
@@ -290,9 +211,6 @@ Bug Fixes for the Runtime
 * fixed a buffer overflow issue in `slurm` launchers
 * fixed some incorrectly specified flags in the `mpirun4ofi` launcher
 
-Developer-oriented changes: Process
------------------------------------
-
 Developer-oriented changes: Packaging / Builds
 ----------------------------------------------
 * optimized the creation of Docker images in speed and size
@@ -304,21 +222,9 @@ Developer-oriented changes: Documentation
   (see https://chapel-lang.org/docs/2.11/developer/bestPractices/TestSystem.html#a-test-that-has-memory-leaks)
 * added support for auto-generating Linux package configuration documentation
 
-Developer-oriented changes: Syntactic / Naming Changes
-------------------------------------------------------
-
 Developer-oriented changes: Module changes
 ------------------------------------------
 * fixed a bug in which the undocumented `IO.atEOF()` routine consumed input
-
-Developer-oriented changes: Performance improvements
-----------------------------------------------------
-
-Developer-oriented changes: Makefile / Build-time changes
----------------------------------------------------------
-
-Developer-oriented changes: Compiler Flags
-------------------------------------------
 
 Developer-oriented changes: Compiler improvements / changes
 -----------------------------------------------------------
@@ -326,18 +232,6 @@ Developer-oriented changes: Compiler improvements / changes
 * removed dead compiler code and otherwise cleaned up portions of the compiler
 * cleaned up `visibleFunctions` to use C++ references
 * added `--no-odr` to preserve debug types when Chapel uses the same name
-
-Developer-oriented changes: Dyno Compiler improvements / changes
-----------------------------------------------------------------
-
-Developer-oriented changes: GPU support
----------------------------------------
-
-Developer-oriented changes: Runtime improvements
-------------------------------------------------
-
-Developer-oriented changes: Platform-specific bug fixes
--------------------------------------------------------
 
 Developer-oriented changes: Testing System
 ------------------------------------------
@@ -361,9 +255,6 @@ Developer-oriented changes: GitHub Actions (GA) Improvements
 Developer-oriented changes: Tool Improvements
 ---------------------------------------------
 * rewrote `printchplenv`'s help output to use `argparse`
-
-Developer-oriented changes: Utilities
--------------------------------------
 
 
 version 2.10
