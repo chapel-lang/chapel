@@ -26,7 +26,7 @@
 #include <stdarg.h>
 #include <gmp.h>
 
-#include "chpl-comm-compiler-macros.h"
+#include "chpl-mem.h"
 #include "chpl-comm.h"
 
 // Need this workaround for some compilers until the Chapel
