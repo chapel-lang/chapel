@@ -30,6 +30,14 @@ released December 10, 2026
 
 Highlights (see the sections that follow for details)
 -----------------------------------------------------
+* improved ergonomics, generality, performance for dynamically loaded libraries
+* support for LLVM 23 as Chapel's back-end as well as CUDA 13.1 and ROCm 10
+* improved compile times, particularly for smaller programs without `--fast`
+* improved support for interoperating with external C macros and routines
+* additional configurations and improved docs for Chapel Linux packages
+* significant improvements to GA-based testing speed, stability, and coverage
+* documentation for the new Chapel supported added to Pulsar
+* many other improvements to error messages, libs, portability, bug fixes, etc.
 
 Updates to Chapel Prerequisites
 -------------------------------
@@ -250,7 +258,7 @@ Bug Fixes for Libraries
 
 Bug Fixes for GPU Computing
 ---------------------------
-* updated GPU specialization to not apply to exported procedures
+* updated GPU specialization to no longer apply to exported procedures
 
 Bug Fixes for Tools
 -------------------
