@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       sha_before:
-        description: 'SHA of first commit in the commit range to consider.'
+        description: 'SHA of the latest commit _before_ the commit range to consider -- excluded from email. Or equivalently, what the SHA of the branch tip was before the push being considered.'
         type: string
         required: true
       sha_after:
