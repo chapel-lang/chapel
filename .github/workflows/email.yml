@@ -12,12 +12,15 @@ on:
   workflow_dispatch:
     inputs:
       sha_before:
+        description: 'SHA of first commit in the commit range to consider.'
         type: string
         required: true
       sha_after:
+        description: 'SHA of last commit in the commit range to consider. Or equivalently, what the SHA of the branch tip is after the push being considered.'
         type: string
         required: true
       email_to:
+        description: 'Email address to send merge mails from this job run to.'
         type: string
         required: true
 
