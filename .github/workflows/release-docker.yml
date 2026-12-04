@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       chpl_version:
+        description: 'Chapel release version in major.minor.patch format.'
         type: string
         required: true
 
