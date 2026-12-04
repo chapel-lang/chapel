@@ -4,22 +4,22 @@ Release Changes List
 TODO:
 * check placement of items into categories
 * sort items within categories
-o check man page and util/chpl-completion.bash for new compiler flags
-o check test/release/examples
-o fulfill TODOs
-o check for changes put too far down in file
-o check for ' vs `
-o '(http:' -> '(see http:'
-o check for docs/2.4/ links
-o remove `.../index.html` in favor of `.../`
-o check forced linebreaks
-o check initial '*'
-o check for initial 'A-Z'
-o check for 'see:'
-o add highlights
-o mason -> Mason when used as noun
-o spellcheck
-o check ordering of categories relative to one another
+* check man page and util/chpl-completion.bash for new compiler flags
+* check test/release/examples
+* fulfill TODOs
+* check for changes put too far down in file
+* check for ' vs `
+* '(http:' -> '(see http:'
+* check for docs/2.4/ links
+* remove `.../index.html` in favor of `.../`
+* check forced linebreaks
+* check initial '*'
+* check for initial 'A-Z'
+* check for 'see:'
+* add highlights
+* mason -> Mason when used as noun
+* spellcheck
+* check ordering of categories relative to one another
 o remove empty sections
 o check links
 
@@ -140,6 +140,8 @@ GPU Computing
 
 Compiler Flags
 --------------
+* added `--[no-]chplenv-cache` to control re-use of `printchplenv` output  
+  (see https://chapel-lang.org/docs/2.11/usingchapel/man.html#man-chplenv-cache)
 
 Compiler Improvements
 ---------------------
@@ -150,7 +152,7 @@ Compiler Improvements
 
 Improvements to Compile Times
 -----------------------------
-* improved compiler start-up time by accelerating `printchplenv`
+* improved compiler start-up time by accelerating `printchplenv` via caching
 * accelerated back-end code generation for unoptimized compilations
 * optimized the compiler's resolution, LICM, and wide reference passes
 
@@ -265,7 +267,7 @@ Bug Fixes for Tools
 -------------------
 * fixed a CLS bug in which certain inlays were duplicated in the source code
 * fixed a bug in which Mason didn't set `CHPL_HOME` for certain prerequisites
-* cleaned up exits from running `CHPL_COMM=gasnet` within the debugger
+* fixed crashes when exiting `CHPL_COMM=gasnet` programs within the debugger
 
 Bug Fixes for Documentation
 ---------------------------
