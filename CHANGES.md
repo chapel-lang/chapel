@@ -66,6 +66,9 @@ New Package Module Features
 
 Changes / Feature Improvements in Package Modules
 -------------------------------------------------
+* reworked the dynamic loading package module to improve ergonomics  
+  (see https://chapel-lang.org/docs/2.11/modules/packages/DynamicLibrary.html)
+
 
 New Standard Layout and Distribution Features
 ---------------------------------------------
@@ -124,6 +127,7 @@ Error Messages / Semantic Checks
 
 Error Messages / Semantic Checks for Libraries
 ----------------------------------------------
+* dynamic loading now rejects incompatible Chapel libraries at load time
 
 Error Messages for Build Issues
 -------------------------------
