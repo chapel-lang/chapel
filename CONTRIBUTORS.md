@@ -3,22 +3,21 @@ Chapel Contributors
 
 The following people have contributed to Chapel releases:
 
-Contributors to the Chapel 2.10 release
+Contributors to the Chapel 2.11 release
 --------------------------------------
 * Jade Abraham, [HPE]
 * [Dan Bonachea], [Lawrence Berkeley National Laboratory]
-* Paul Cassella, [HPE]
 * [Brad Chamberlain], [HPE]
-* Soohoon Choi, [HPE]
-* Daniel Fedorin, [HPE]
 * [Paul H. Hargrove], [Lawrence Berkeley National Laboratory]
 * Ben Harshbarger, [HPE]
+* Guillaume Helbecque, individual contributor
+* Engin Kayraklioglu, individual contributor (formerly [HPE])
 * David Longnecker, [HPE]
-* Madhav Madhusoodanan, individual contributor
 * Anna Rift, [HPE]
+* Max Rodgers, individual contributor
 
-Contributors to previous releases
----------------------------------
+Contributors to previous Chapel releases
+----------------------------------------
 * Ben Albrecht, [HPE]
 * Sean Geronimo Anderson, [Cray Inc.] intern from [University of Minnesota]
 * Rafael Asenjo, [Universidad de Málaga (University of Malaga)]
@@ -42,10 +41,12 @@ Contributors to previous releases
 * John Byrne, [HPE]
 * Zixian Cai, individual contributor
 * David Callahan, [Cray Inc.]
+* Paul Cassella, [HPE]
 * Sanket Chaudhari, individual contributor
 * Rui Chen, individual contributor
 * Naman Chikara, individual contributor
 * R Chinmay, individual contributor
+* Soohoon Choi, [HPE]
 * Sung-Eun Choi, [Cray Inc.]
 * Mike Chu, [Advanced Micro Devices, Inc.]
 * Sarah Coghlan, [HPE]
@@ -67,6 +68,7 @@ Contributors to previous releases
 * Prasanth Duvvuri, [GSoC 2021] student from [Northeastern University] (former individual contributor)
 * Saliya Ekanayake, [Indiana University]
 * Omar Elawady, individual contributor
+* Daniel Fedorin, [HPE]
 * Emmanuel Ferdman, individual contributor
 * Michael Ferguson, [HPE]
 * Luca Ferranti, individual contributor
@@ -78,7 +80,6 @@ Contributors to previous releases
 * Rohith Gurram, individual contributor
 * John Hartman, [HPE]
 * Akihiro Hayashi, [Rice University]
-* Guillaume Helbecque, individual contributor
 * Hannah Hemmaplardh, [Cray Inc.] intern from [University of Washington]
 * Steven Hemmy, [Cray Inc.] intern from [University of Wisconsin]
 * Ian Henriksen, [Sandia National Laboratories]
@@ -98,7 +99,6 @@ Contributors to previous releases
 * Mackale Joyner, [Cray Inc.] intern from [Rice University]
 * Jessica Jueckstock, [MITRE]
 * Avneet Kaur, [RGSoC 2018] student from [Indraprastha Institute of Information Technology, Delhi]
-* Engin Kayraklioglu, [HPE]
 * David Keaton, [Cray Inc.]
 * Krishna Keshav, individual contributor
 * [Shreyas Khandekar], [HPE] (former intern from [University of Arizona])
@@ -118,6 +118,7 @@ Contributors to previous releases
 * Simon Lund, [Københavns Universitet (University of Copenhagen)]
 * Ben McDonald, [HPE] (former intern from [Gonzaga University])
 * Tom MacDonald, [Cray Inc.]
+* Madhav Madhusoodanan, individual contributor
 * Jared Magnusson, individual contributor
 * Deepak Majeti, individual contributor
 * Prabhanjan Mannari, individual contributor
