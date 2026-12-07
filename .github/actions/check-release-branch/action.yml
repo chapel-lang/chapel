@@ -6,10 +6,11 @@ inputs:
     description: Chapel version (in full X.Y.Z format)
     required: true
 
+env:
+  RELEASE_VERSION: ${{ inputs.chpl_version }}
+
 runs:
   using: composite
-  env:
-    RELEASE_VERSION: ${{ inputs.chpl_version }}
   steps:
     - name: check version format
       shell: bash -euo pipefail {0}
