@@ -5,6 +5,10 @@ inputs:
   chpl_version:
     description: Chapel version (in full X.Y.Z format)
     required: true
+  clone:
+    description: Whether to (sparse) clone the repo as part of this action
+    required: true
+    default: true
 
 env:
   RELEASE_VERSION: ${{ inputs.chpl_version }}
@@ -19,6 +23,11 @@ runs:
           echo "Expected X.Y.Z version string, got: $RELEASE_VERSION"
           exit 1
         fi
+    - name: sparse check out repo, just to check release branch
+      if: inputs.clone == 'true'
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - name: check we are on release branch for version
       shell: bash -euo pipefail {0}
       run: |
