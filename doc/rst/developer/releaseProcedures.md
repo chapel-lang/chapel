@@ -1,4 +1,0 @@
-Chapel Release Procedures
-=========================
-
-placeholder
