@@ -1,0 +1,34 @@
+name: Check release branch
+description: Ensure that the branch being used for this workflow is the release branch for the specified Chapel version
+
+inputs:
+  chpl_version:
+    description: Chapel version (in full X.Y.Z format)
+    required: true
+
+runs:
+  using: composite
+  env:
+    RELEASE_VERSION: ${{ inputs.chpl_version }}
+  steps:
+    - name: check version format
+      run: |
+        if [[ "$(tr -dc '.' <<< "$RELEASE_VERSION" | awk '{ print length; }')" -ne 2 ]]; then
+          echo "Expected X.Y.Z version string, got: $RELEASE_VERSION"
+          exit 1
+        fi
+    - name: check we are on release branch for version
+      run: |
+        release_ver_no_zero_patch=$RELEASE_VERSION
+        read -r major minor patch < <(echo "$RELEASE_VERSION" | ( IFS=".$IFS" ; read -r a b c && echo "$a" "$b" "$c" ))
+        if [ "$patch" = "0" ]
+        then
+          echo "Truncating patch version '$patch' from release $RELEASE_VERSION to determine branch name"
+          release_ver_no_zero_patch="$major.$minor"
+        fi
+        release_branch="release/$release_ver_no_zero_patch"
+        if [ "$(git rev-parse HEAD)" != "$(git rev-parse "$release_branch")" ]
+        then
+          echo "Not on expected release branch $release_branch for version $RELEASE_VERSION, aborting"
+          exit 1
+        fi

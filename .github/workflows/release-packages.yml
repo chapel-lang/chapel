@@ -56,8 +56,13 @@ jobs:
             exit 1
           fi
 
+  check-release-branch:
+    uses: ./.github/actions/check-release-branch # zizmor: ignore[self-repository] -- $/ fails to unpack this repo's dangling symlinks: actions/runner#4626
+    with:
+      chpl_version: ${{ inputs.chpl_version }}
+
   release-packages:
-    needs: fixup-github-url
+    needs: [fixup-github-url, check-release-branch]
     uses: $/.github/workflows/package-builds.yml
     with:
       chpl_version: ${{ inputs.chpl_version }}
