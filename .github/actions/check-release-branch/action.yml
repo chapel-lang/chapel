@@ -12,12 +12,14 @@ runs:
     RELEASE_VERSION: ${{ inputs.chpl_version }}
   steps:
     - name: check version format
+      shell: bash -euo pipefail {0}
       run: |
         if [[ "$(tr -dc '.' <<< "$RELEASE_VERSION" | awk '{ print length; }')" -ne 2 ]]; then
           echo "Expected X.Y.Z version string, got: $RELEASE_VERSION"
           exit 1
         fi
     - name: check we are on release branch for version
+      shell: bash -euo pipefail {0}
       run: |
         release_ver_no_zero_patch=$RELEASE_VERSION
         read -r major minor patch < <(echo "$RELEASE_VERSION" | ( IFS=".$IFS" ; read -r a b c && echo "$a" "$b" "$c" ))
