@@ -6,8 +6,10 @@ How to make a new release of Chapel
 The process for creating a new Chapel release is documented in
 doc/rst/developer/releaseChecklist.md . This document can be used as a template
 for a GitHub issue for coordinating a given release, which is the recommended
-approach. It can also be directly referenced as release instructions -- make
-sure to read commented lines as well, not just top-level checklist items.
+approach. Text in [square brackets] is meant to be filled in with values
+specific to the new release.  It can also be directly referenced as release
+instructions -- make sure to read commented lines as well, not just top-level
+checklist items.
 
 The steps make reference to the following named dates, which should be decided
 on when planning a new release. They are not strictly needed if there is no set
