@@ -50,6 +50,7 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 - [ ] Merge performance graph update PR
 - [ ] Update website docs for the release
 - [ ] Post release announcement to blog and social media
+  - [ ] Edit GitHub release text to include link to blog post
 
 # [Dates] \(RD + 1)
 - [ ] Ensure sitemap is updated
