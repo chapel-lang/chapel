@@ -8,6 +8,9 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 - [ ] Update portability and package testing versions
 - [ ] Assemble draft of updates to CHANGES.md and CONTRIBUTORS.md
 
+## [Date] \(FF + 1)
+- [ ] Release-over-release performance triage
+
 ## [Date] \(CF)
 - [ ] Code Freeze
 - [ ] Take careful stock of nightly testing status
@@ -50,4 +53,5 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 
 # [Dates] \(RD + 1)
 - [ ] Ensure sitemap is updated
+- [ ] Ensure CLBG codes are up to date
 - [ ] Pat yourself on the back :)
