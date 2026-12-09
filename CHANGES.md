@@ -1,6 +1,240 @@
 Release Changes List
 ====================
 
+version 2.11
+============
+
+released December 10, 2026
+
+Highlights (see the sections that follow for details)
+-----------------------------------------------------
+* better ergonomics, generality, performance for dynamically loaded libraries
+* support for LLVM 23 as Chapel's back-end, as well as CUDA 13.1 and ROCm 10
+* improved compile times, particularly for smaller programs without `--fast`
+* improved support for interoperating with external C macros and routines
+* additional configurations and clearer docs for Chapel Linux packages
+* significant improvements to GA-based testing speed, stability, and coverage
+* documentation about the new Pulsar Chapel support (distributed separately)
+* many other error message, library, portability, and bug fix improvements
+
+Updates to Chapel Prerequisites
+-------------------------------
+* removed support for GCC 7 and 8
+
+Updates to Chapel's Release Formats
+-----------------------------------
+* extended Chapel's Linux packages to support new configurations:
+  - `CHPL_GPU=nvidia` and multi-locale GPU programs
+  - `CHPL_LIB_PIC=pic` and therefore dynamic loading
+  - address sanitizer builds for `comm=none`  
+* reduced the size of Chapel's Docker images
+* removed remaining Python bytecode files in the Chapel release tarball
+
+Language Feature Improvements
+-----------------------------
+* added full support for using classes across dynamic library boundaries
+
+Changes / Feature Improvements in Standard Libraries
+----------------------------------------------------
+* reduced resources consumed by `wait()`s in the `Subprocess` module
+
+Changes / Feature Improvements in Package Modules
+-------------------------------------------------
+* renamed the `DynamicLoading` package module to `DynamicLibrary`  
+  (see https://chapel-lang.org/docs/2.11/modules/packages/DynamicLibrary.html)
+* significantly improved the ergonomics of dynamically loading libraries  
+  (see https://chapel-lang.org/docs/2.11/modules/packages/DynamicLibrary.html)
+* added support for non-blocking IO to the `Socket` package module
+
+Linter / `chplcheck` Improvements
+---------------------------------
+* added linting checks for `enum`s and `union`s using camelCase identifiers  
+  (see https://chapel-lang.org/docs/2.11/tools/chplcheck/chplcheck.html#camelcaseenums)
+
+Package Manager / Mason Improvements
+------------------------------------
+* added an ability to specialize the Mason build using `MASON_COMPOPTS=...`  
+  (e.g., `make mason MASON_COMPOPTS=--fast`)
+
+`chapel-py` Improvements
+------------------------
+* added `Context.parse_text()` for parsing plain strings in `chapel-py`
+
+Performance Optimizations / Improvements
+----------------------------------------
+* optimized loading of dynamic library symbols when running on multiple locales
+
+Compiler Flags
+--------------
+* added `--[no-]chplenv-cache` to control re-use of `printchplenv` output  
+  (see https://chapel-lang.org/docs/2.11/usingchapel/man.html#man-chplenv-cache)
+
+Compiler Improvements
+---------------------
+* updated the compiler to support LLVM 23 as the preferred back-end
+* improved the LLVM back-end's support for C macros in `extern` blocks/code  
+  (see https://chapel-lang.org/docs/2.11/technotes/extern.html#defines)
+* added support for generating basic debug info for procedure pointers
+
+Improvements to Compile Times
+-----------------------------
+* improved compiler start-up time by accelerating `printchplenv` via caching
+* accelerated back-end code generation for unoptimized compilations
+* optimized the compiler's resolution, LICM, and wide reference passes
+
+Error Messages / Semantic Checks
+--------------------------------
+* added filenames to halts/throws/stack traces in dynamically loaded libraries
+
+Error Messages / Semantic Checks for Libraries
+----------------------------------------------
+* dynamic loading now rejects libraries with incompatible configs at load time
+
+Error Messages for Build Issues
+-------------------------------
+* improved warnings and errors for bad values of `CHPL_LLVM[_SUPPORT]`
+* improved the error message when using mismatched LLVM versions
+* improved the warning message when using an unsupported version of LLVM
+* improved error messages when using bad version mixes of LLVM and ROCm
+* hid an error message about `doxygen` being missing during compiler builds
+
+Generated Code Improvements
+---------------------------
+* refactored virtual method tables to be per-type rather than monolithic
+* simplified debugging of class virtual method tables in the generated code
+* improved ABI parity between Chapel's LLVM back-end and Clang
+
+Portability / Platform-specific Improvements
+--------------------------------------------
+* improved accessors for `complex` types to avoid type punning
+* fixed an issue with inlining for newer LLVM versions on Macs
+* worked around a Python 3.15 ABI backward compatibility issue
+
+Portability / Build Improvements for GPUs
+-----------------------------------------
+* enabled support for ROCm 10 on AMD GPUs when using LLVM 23  
+  (see https://chapel-lang.org/docs/2.11/technotes/gpu.html#requirements)
+* added support for CUDA 13.1 by working around an NVIDIA CCCL bug 
+* withdrew support for CUDA 11 when using LLVM 23
+* improved the auto-detection of CUDA
+
+Launchers
+---------
+* added support for oversubscription to the `mpirun` launcher
+
+Documentation Improvements
+--------------------------
+* improved the documentation for supported Linux package configurations  
+  (see https://chapel-lang.org/docs/2.11/platforms/linux.html#package-install)
+* updated the style guide's capitalization guide to include `union`s
+
+Documentation Improvements for Tools
+------------------------------------
+* documented new Pulsar support for Chapel  
+  (see https://chapel-lang.org/docs/2.11/usingchapel/editor-support.html#pulsar)
+
+Platform-Specific Documentation Improvements
+--------------------------------------------
+* refreshed the prereqs documents to reflect currently supported OS versions  
+  (see https://chapel-lang.org/docs/2.11/usingchapel/prereqs.html#installation)
+
+Example Codes
+-------------
+* added helpful errors when trying to use `hello-gpu.chpl` without GPU support
+
+Runtime Library Improvements
+----------------------------
+* enabled `sync` variables to be accessed by pthreads created outside Chapel
+
+Third-Party Software Changes
+----------------------------
+* updated the bundled version of LLVM to 23.1.6
+
+Bug Fixes
+---------
+* fixed a sporadic infinite loop when throwing errors from parallel contexts
+* fixed an issue in which concurrent halts could hang a run using `valgrind`
+* fixed a case in which incorrect code was generated for dangling `else`s
+
+Bug Fixes for Libraries
+-----------------------
+* fixed a bug in which `file.size` didn't work for remote files
+* fixed a race in the initialization/deinitialization of the `Socket` package
+* updated a few outdated procedures in the `MPI` package module
+* fixed several bugs in the `AtomicObject` package module
+
+Bug Fixes for GPU Computing
+---------------------------
+* improved support for `printf()` on device in AMD ROCm 7.x and later
+* updated GPU specialization to no longer apply to exported procedures
+
+Bug Fixes for Tools
+-------------------
+* fixed a CLS bug in which certain inlays were duplicated in the source code
+* fixed a bug in which Mason didn't set `CHPL_HOME` for certain prerequisites
+* fixed crashes when exiting `CHPL_COMM=gasnet` programs within the debugger
+
+Bug Fixes for Build Issues
+--------------------------
+* fixed a bug in which newer `libc++` versions caused compilation errors
+* fixed a bug in which Chapel auto-detected LLVM versions it couldn't use
+
+Bug Fixes for the Runtime
+-------------------------
+* fixed a bug in which runtime error messages could be interleaved poorly
+* fixed a sporadic bug for `CHPL_COMM=ofi` in which remote atomics could fail
+* fixed a bug in which `CHPL_COMM=ofi` puts could use the wrong size
+* fixed a sporadic bug for `CHPL_COMM=ofi` in which puts were not fully visible
+* fixed a similar bug in which gets were marked as being complete prematurely
+* fixed a buffer overflow issue in `slurm` launchers
+* fixed some incorrectly specified flags in the `mpirun4ofi` launcher
+
+Developer-oriented changes: Packaging / Builds
+----------------------------------------------
+* optimized the creation of Docker images in speed and size
+* fixed several Python backwards-compatibility issues in `chplenv` scripts
+
+Developer-oriented changes: Documentation
+-----------------------------------------
+* documented how to add purposefully leaky tests  
+  (see https://chapel-lang.org/docs/2.11/developer/bestPractices/TestSystem.html#a-test-that-has-memory-leaks)
+* added support for auto-generating Linux package configuration documentation
+
+Developer-oriented changes: Module changes
+------------------------------------------
+* fixed a bug in which the undocumented `IO.atEOF()` routine consumed input
+
+Developer-oriented changes: Compiler improvements / changes
+-----------------------------------------------------------
+* replaced the compiler's custom aligned allocator with `std::aligned_alloc()`
+* removed dead compiler code and otherwise cleaned up portions of the compiler
+* cleaned up `visibleFunctions` to use C++ references
+* added `--no-odr` to preserve debug types when Chapel uses the same name
+
+Developer-oriented changes: Testing System
+------------------------------------------
+* made failing `SKIPIF`/`.skipif` checks emit the error output
+* made `start_test` skip subdirs in directories with custom `sub_test` files
+* clarified output of `start_test`'s `sub_test` invocations in parallel mode
+
+Developer-oriented changes: GitHub Actions (GA) Improvements
+------------------------------------------------------------
+* converted the vast majority of remaining Chapel test configs to use GA  
+  (e.g., `--fast`, `gasnet-asan`, memory leaks, `--no-local`, ubsan, ...)
+* extended GA testing to have more complete coverage of the existing test suite
+* greatly improved the quality and usability of emails generated by GA testing
+* greatly improved the formatting of GitHub logs generated by GA-based tests
+* improved the utilization of GA caching by only adding entries in nightly runs
+* greatly accelerated GA-based testing using `ccache` and other techniques
+* made numerous improvements to our use of parallel testing workflows in GA
+* improved the behavior of concurrent GA test runs
+* made GA testing more robust w.r.t. sporadic failures and developer changes
+
+Developer-oriented changes: Tool Improvements
+---------------------------------------------
+* rewrote `printchplenv`'s help output to use `argparse`
+
+
 version 2.10
 ============
 
