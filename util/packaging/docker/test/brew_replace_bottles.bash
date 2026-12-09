@@ -27,6 +27,7 @@ fi
 updated="$1.updated.tmp"
 awk -v replacement="$replacement" '
   !replaced && /^[[:space:]]*bottle[[:space:]]+do[[:space:]]*$/ {
+    print
     while ((getline line < replacement) > 0) print line
     close(replacement)
     replaced = 1
@@ -35,7 +36,7 @@ awk -v replacement="$replacement" '
   }
   skipping {
     if (/^[[:space:]]*manifest_sha256/) print
-    if (/^[[:space:]]*end[[:space:]]*$/) skipping = 0
+    if (/^[[:space:]]*end[[:space:]]*$/) print; skipping = 0
     next
   }
   { print }
