@@ -159,16 +159,7 @@ jobs:
           rm -rf "$diagnostics_dir"
           mkdir -p "$diagnostics_dir"
           {
-            # put ccache executables at front of PATH
-            export PATH="/usr/lib/ccache:/usr/local/opt/ccache/libexec:$PATH"
-
-            echo "$PRE_BUILD_STEPS" > "$RUNNER_TEMP/pre-build-steps.bash"
-            # shellcheck source=/dev/null
-            source "$RUNNER_TEMP/pre-build-steps.bash"
-            if [[ -n "$CRON_SCRIPT" ]]; then
-              # shellcheck source=/dev/null
-              source "$CRON_SCRIPT"
-            fi
+            DO_BUILD_ONLY=1 source "./util/ga/paratest-pre-run.bash"
 
             "$CHPL_HOME/util/printchplenv" --all --internal | \
               tee "$diagnostics_dir/printchplenv.txt"
@@ -424,12 +415,7 @@ jobs:
           name: ${{ env.CHAPEL_BUILD_FILES_SLUG }}-${{ inputs.configuration }}
       - name: Test runner setup
         run: |
-          # Some tests assume git has been properly configured, so configure it here for the test runner.
-          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git config --global user.name "github-actions[bot]"
-          if [[ -f /home/chpl-tester/.lldbinit ]]; then
-            cat /home/chpl-tester/.lldbinit >> "$HOME/.lldbinit"
-          fi
+          source "$CHPL_HOME/util/ga/paratest-runner-setup.bash"
       - name: run tests
         env:
           START_TEST_ARGS: ${{ inputs.start-test-args }}
@@ -440,16 +426,7 @@ jobs:
           mkdir -p "$PARATEST_RESULTS_DIR"
           touch "$PARATEST_RESULTS_DIR/job.txt"
 
-          echo "$PRE_BUILD_STEPS" > "$RUNNER_TEMP/pre-build-steps.bash"
-          # shellcheck source=/dev/null
-          source "$RUNNER_TEMP/pre-build-steps.bash"
-          if [[ -n "$CRON_SCRIPT" ]]; then
-            # shellcheck source=/dev/null
-            source "$CRON_SCRIPT"
-          fi
-
-          # limit core files to 0 to avoid filling up /dev/shm
-          ulimit -c 0
+          DO_RUN_ONLY=1 source "./util/ga/paratest-pre-run.bash"
 
           num_procs=$(eval echo "$TEST_PARALLELISM")
           base_cmd=("$CHPL_HOME/util/start_test" --futures-mode "$FUTURES_MODE")
