@@ -103,7 +103,7 @@ class Chapel < Formula
           with_env(CHPL_LIB_PIC: lib_pic, CHPL_TARGET_COMPILER: target_compiler) do
             system "make"
 
-            # gnu with UDP requires https://github.com/chapel-lang/chapel/pull/27652
+            # gnu with GASNet requires https://github.com/chapel-lang/chapel/pull/27652
             next if target_compiler == "gnu"
 
             with_env(
@@ -212,7 +212,7 @@ class Chapel < Formula
           with_env(CHPL_LIB_PIC: lib_pic,
                    CHPL_TARGET_COMPILER: target_compiler) do
             system "util/test/checkChplInstall"
-            # gnu with UDP requires https://github.com/chapel-lang/chapel/pull/27652
+            # gnu with GASNet requires https://github.com/chapel-lang/chapel/pull/27652
             next if target_compiler == "gnu"
             with_env(CHPL_COMM:              "gasnet",
                      CHPL_COMM_SUBSTRATE:    "udp",
