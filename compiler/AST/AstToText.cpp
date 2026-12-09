@@ -1480,55 +1480,39 @@ void AstToText::appendExpr(IfExpr* expr, bool printingType)
 
 void AstToText::appendExpr(LoopExpr* expr, bool printingType)
 {
-  std::string start,end;
-  if (expr->type == FORALL_EXPR)
-  {
-    if (expr->maybeArrayType)
-    {
+  const char* start;
+  const char* end;
+  if (expr->type == FORALL_EXPR) {
+    if (expr->maybeArrayType) {
       start = "[";
       end = "]";
-    }
-
-    else
-    {
+    } else {
       start = "forall ";
       end = " do";
     }
-  }
-
-  else
-  {
+  } else {
     start = "for ";
     end = " do";
   }
   mText += start;
 
-  if (expr->indices)
-  {
+  if (expr->indices) {
     appendExpr(expr->indices, printingType);
     mText += " in ";
   }
 
-  if (expr->iteratorExpr)
-  {
+  if (expr->iteratorExpr) {
     appendExpr(expr->iteratorExpr, printingType);
     mText += end;
 
-    if (BlockStmt* bs = toBlockStmt(expr->loopBody))
-    {
+    if (BlockStmt* bs = toBlockStmt(expr->loopBody)) {
       mText += ' ';
       appendExpr(bs->body.get(1), printingType);
-    }
-
-    else
-    {
+    } else {
       mText += " AppendExpr.Loop01";
     }
 
-  }
-
-  else
-  {
+  } else {
     mText += " AppendExpr.Loop02";
   }
 }
