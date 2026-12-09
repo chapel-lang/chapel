@@ -100,7 +100,7 @@ namespace {
 
     if( insertBefore->getParent() == entryBlock ) {
       // Add before specific instruction in entry block.
-    } else if(llvm::Instruction *i = func->getEntryBlock().getTerminator()) {
+    } else if(llvm::Instruction *i = getTerminator(func->getEntryBlock())) {
       // Add before terminator in entry block.
       insertBefore = i;
     } else {
@@ -673,7 +673,7 @@ namespace {
             // Add a call to global2wide before the terminator in
             // incomingBlock and save the result to store in the
             // new phi node.
-            auto incomingEnd = incomingBlock->getTerminator();
+            auto incomingEnd = getTerminator(*incomingBlock);
             newIncoming[j] = callGlobalToWideFn(incomingValue, getInsertPosition(incomingEnd));
           }
 
@@ -1817,7 +1817,7 @@ bool GlobalToWide::run(Module &M) {
 
           if (containsGlobalPointers(info, F->getReturnType())) {
             for (auto BB = NF->begin(), E = NF->end(); BB != E; ++BB) {
-              if (ReturnInst *RI = dyn_cast<ReturnInst>(BB->getTerminator())) {
+              if (ReturnInst *RI = dyn_cast<ReturnInst>(getTerminator(*BB))) {
                 Instruction *New;
                 New = fixer.callGlobalToWideFn(RI->getReturnValue(), RI);
                 New = ReturnInst::Create(M.getContext(), New, getInsertPosition(RI));

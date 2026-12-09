@@ -132,5 +132,8 @@ llvm::Type* getPointerType(llvm::Type* eltType, unsigned AS=0);
 
 void insertBasicBlockAtEnd(llvm::Function* func, llvm::BasicBlock* bb);
 
+llvm::Instruction* getTerminator(llvm::BasicBlock& bb);
+const llvm::Instruction* getTerminator(const llvm::BasicBlock& bb);
+
 #endif //HAVE_LLVM
 #endif //LLVMUTIL_H
