@@ -17,7 +17,6 @@ from typing import Callable, Dict, List, Mapping, Optional, Sequence, Union
 
 import sub_test
 
-
 CHPL_TEST_TIMEOUT = int(os.getenv("CHPL_TEST_TIMEOUT", "300"))
 
 
@@ -46,9 +45,13 @@ def _create_context(compiler: Optional[str]) -> Context:
     if chpl_home:
         home = Path(chpl_home).resolve()
     elif compiler:
-        home = Path(sub_test.get_chpl_home(sub_test.get_chpl_base(compiler))).resolve()
+        home = Path(
+            sub_test.get_chpl_home(sub_test.get_chpl_base(compiler))
+        ).resolve()
     else:
-        raise RuntimeError("CHPL_HOME must be set when running unittest modules")
+        raise RuntimeError(
+            "CHPL_HOME must be set when running unittest modules"
+        )
 
     if compiler is None:
         subdir_script = home / "util" / "chplenv" / "chpl_bin_subdir.py"
@@ -62,9 +65,7 @@ def _create_context(compiler: Optional[str]) -> Context:
     test_root = sub_test.get_test_dir(str(home))
     test_dir = Path.cwd().resolve()
     local_dir = sub_test.get_local_dir(test_root)
-    sub_test.utildir = os.environ.get(
-        "CHPL_TEST_UTIL_DIR", str(home / "util")
-    )
+    sub_test.utildir = os.environ.get("CHPL_TEST_UTIL_DIR", str(home / "util"))
     return Context(
         compiler=Path(compiler),
         chpl_home=home,
@@ -89,10 +90,13 @@ def run(
     timeout: Optional[int] = CHPL_TEST_TIMEOUT,
 ) -> str:
     """Run a command, replacing the inherited environment when env is supplied."""
-    args = shlex.split(cmd) if isinstance(cmd, str) else [str(arg) for arg in cmd]
+    args = (
+        shlex.split(cmd) if isinstance(cmd, str) else [str(arg) for arg in cmd]
+    )
     process_env = (
-        None if env is None else
-        {name: value for name, value in env.items() if value is not None}
+        None
+        if env is None
+        else {name: value for name, value in env.items() if value is not None}
     )
     completed = subprocess.run(
         args,
