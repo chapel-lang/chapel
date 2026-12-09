@@ -34,6 +34,7 @@ awk -v replacement="$replacement" '
     next
   }
   skipping {
+    if (/^[[:space:]]*manifest_sha256/) print
     if (/^[[:space:]]*end[[:space:]]*$/) skipping = 0
     next
   }
