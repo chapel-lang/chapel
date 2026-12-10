@@ -22,7 +22,7 @@ def CHPL_DEVELOPER():
 
 def init_CHPL_DEVELOPER():
     global _CHPL_DEVELOPER
-    _CHPL_DEVELOPER = is_true(os.environ.get("CHPL_DEVELOPER", False))
+    _CHPL_DEVELOPER = is_true(os.environ.get("CHPL_DEVELOPER", "false"))
 
 
 def set_CHPL_DEVELOPER(value):
