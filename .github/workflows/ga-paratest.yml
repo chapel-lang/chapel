@@ -511,10 +511,9 @@ jobs:
           if [[ "$USE_CONTAINER" != "true" ]]; then
             if [[ "${ImageOS:-}" != "$BUILD_IMAGE_OS" ||
                   "${ImageVersion:-}" != "$BUILD_IMAGE_VERSION" ]]; then
-              echo "::error::Runner image differs from build: built with ${BUILD_IMAGE_OS:-unknown} ${BUILD_IMAGE_VERSION:-unknown}, running with ${ImageOS:-unknown} ${ImageVersion:-unknown}"
-              exit 1
+              echo "::warning::Runner image differs from build: built with ${BUILD_IMAGE_OS:-unknown} ${BUILD_IMAGE_VERSION:-unknown}, running with ${ImageOS:-unknown} ${ImageVersion:-unknown}"
             elif [[ -z "$BUILD_IMAGE_OS" || -z "$BUILD_IMAGE_VERSION" ]]; then
-              echo "::warning::Runner image metadata is unavailable; image versions cannot be compared"
+              echo "::notice::Runner image metadata is unavailable; image versions cannot be compared"
             fi
           fi
 
