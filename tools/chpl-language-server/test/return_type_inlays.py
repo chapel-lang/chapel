@@ -255,6 +255,214 @@ async def client_no_common_return_inlays(lsp_client: LanguageClient):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "declaration, expression, type_text, destination, declaration_text",
+    [
+        ("record R {}", "new R()", "R", pos((0, 7)), "record R"),
+        (
+            "class C {}",
+            "new owned C()",
+            "owned C",
+            pos((0, 6)),
+            "class C",
+        ),
+        ("enum E { value }", "E.value", "E", pos((0, 5)), "enum E"),
+        (
+            "// string",
+            '"hello"',
+            "string",
+            internal_module("String"),
+            "record _string",
+        ),
+        (
+            "// bytes",
+            'b"hello"',
+            "bytes",
+            internal_module("Bytes"),
+            "record _bytes",
+        ),
+    ],
+)
+async def test_return_type_inlay_links(
+    client: LanguageClient,
+    declaration: str,
+    expression: str,
+    type_text: str,
+    destination: DestinationTestType,
+    declaration_text: str,
+):
+    file = declaration + "\nproc makeValue() { return " + expression + "; }\n"
+
+    async with source_file(client, file) as doc:
+        inlays = await check_type_inlay_hints(
+            client, doc, rng((0, 0), endpos(file)), [(pos((1, 16)), type_text)]
+        )
+        assert isinstance(inlays[0].label, list)
+        location = inlays[0].label[1].location
+        assert location is not None
+        assert check_dst(doc, location, destination, declaration_text)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["proc", "iter"])
+async def test_return_type_inlay_instantiation_links(
+    client: LanguageClient, kind: str
+):
+    statement = "return" if kind == "proc" else "yield"
+    file = f"{kind} identity(z) {{ {statement} z; }}\n"
+    if kind == "proc":
+        file += 'identity("hello");\nidentity(b"hello");\n'
+    else:
+        file += (
+            'for v in identity("hello") do {}\n'
+            'for v in identity(b"hello") do {}\n'
+        )
+
+    async with source_file(client, file) as doc:
+        lenses = await check_generic_code_lenses(
+            client, doc, [(pos((0, 5)), 3)]
+        )
+        for index, type_text, module, record in [
+            (0, "z.type", None, None),
+            (1, "string", "String", "_string"),
+            (2, "bytes", "Bytes", "_bytes"),
+            (0, "z.type", None, None),
+        ]:
+            command = lenses[(0, 5)][index].command
+            assert command is not None
+            await execute_command(client, command)
+            inlays = await check_type_inlay_hints(
+                client,
+                doc,
+                rng((0, 0), endpos(file)),
+                [(pos((0, 16)), type_text)],
+            )
+            assert isinstance(inlays[0].label, list)
+            location = inlays[0].label[1].location
+            if module is None:
+                assert location is None
+            else:
+                assert location is not None
+                assert check_dst(
+                    doc, location, internal_module(module), f"record {record}"
+                )
+
+
+@pytest.mark.asyncio
+async def test_generic_return_type_inlay_link(client: LanguageClient):
+    file = """
+           record Box { type t; }
+           proc makeBox(type t) { return new Box(t); }
+           """
+
+    async with source_file(client, file) as doc:
+        inlays = await check_type_inlay_hints(
+            client, doc, rng((0, 0), endpos(file)), [(pos((1, 20)), "Box(t)")]
+        )
+        assert isinstance(inlays[0].label, list)
+        location = inlays[0].label[1].location
+        assert location is not None
+        assert check_dst(doc, location, pos((0, 7)), "record Box")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "params, calls, column",
+    [
+        ("z", 'bar("hello");', 11),
+        ("z, other", 'bar("hello", 1); bar("world", 1.0);', 18),
+    ],
+)
+async def test_common_identity_return_type_inlay_link(
+    client: LanguageClient, params: str, calls: str, column: int
+):
+    file = f"""
+           proc bar({params}) {{
+             var zz = z;
+             return z;
+           }}
+           """ + calls
+
+    async with source_file(client, file) as doc:
+        inlays = await check_type_inlay_hints(
+            client,
+            doc,
+            rng((0, 0), endpos(file)),
+            [(pos((0, column)), "string")],
+        )
+        assert isinstance(inlays[0].label, list)
+        location = inlays[0].label[1].location
+        assert location is not None
+        assert check_dst(
+            doc, location, internal_module("String"), "record _string"
+        )
+
+
+@pytest.mark.asyncio
+async def test_common_return_type_inlay_link(client: LanguageClient):
+    file = """
+           proc bar(z) { return "hello"; }
+           bar(1);
+           bar(1.0);
+           """
+
+    async with source_file(client, file) as doc:
+        inlays = await check_type_inlay_hints(
+            client, doc, rng((0, 0), endpos(file)), [(pos((0, 11)), "string")]
+        )
+        assert isinstance(inlays[0].label, list)
+        location = inlays[0].label[1].location
+        assert location is not None
+        assert check_dst(
+            doc, location, internal_module("String"), "record _string"
+        )
+
+
+@pytest.mark.asyncio
+async def test_common_return_type_inlay_ambiguous_link(client: LanguageClient):
+    file = """
+           module Main {
+             module A { record R {} }
+             module B { record R {} }
+
+             proc identity(x) do return x;
+
+             identity(new A.R());
+             identity(new B.R());
+           }
+           """
+
+    async with source_file(client, file) as doc:
+        lenses = await check_generic_code_lenses(
+            client, doc, [(pos((4, 7)), 3)]
+        )
+        for index, destination in [
+            (0, None),
+            (1, pos((1, 20))),
+            (2, pos((2, 20))),
+            (0, None),
+        ]:
+            command = lenses[(4, 7)][index].command
+            assert command is not None
+            await execute_command(client, command)
+
+            type_text = "x.type" if destination is None else "R"
+            inlays = await check_type_inlay_hints(
+                client,
+                doc,
+                rng((0, 0), endpos(file)),
+                [(pos((4, 18)), type_text)],
+            )
+            assert isinstance(inlays[0].label, list)
+            location = inlays[0].label[1].location
+            if destination is None:
+                assert location is None
+            else:
+                assert location is not None
+                assert check_dst(doc, location, destination)
+
+
+@pytest.mark.asyncio
 async def test_fn_type_inlay_concrete_int(client: LanguageClient):
     """
     Ensure that a concrete function returning int gets an inlay.
@@ -632,11 +840,11 @@ async def test_fn_type_inlay_per_instantiation(client: LanguageClient):
     iter_real_inlays: EXPECTED_INLAYS = [(pos((0, 13)), ": real(64)", None)]
 
     proc_generic_inlays_single: EXPECTED_INLAYS = [
-        (pos((0, 12)), ": x.type", None)
+        (pos((0, 12)), ": string", None)
     ]
     proc_str_inlays_single: EXPECTED_INLAYS = [(pos((0, 12)), ": string", None)]
     iter_generic_inlays_single: EXPECTED_INLAYS = [
-        (pos((0, 13)), ": x.type", None)
+        (pos((0, 13)), ": string", None)
     ]
     iter_str_inlays_single: EXPECTED_INLAYS = [(pos((0, 13)), ": string", None)]
 
