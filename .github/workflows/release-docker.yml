@@ -8,6 +8,11 @@ on:
       chpl_version:
         type: string
         required: true
+      release_branch_override:
+        description: "Allow running this workflow on a branch that does not correspond to the selected Chapel release version"
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: read
@@ -40,6 +45,7 @@ jobs:
         with:
           driver-opts: network=host
       - name: check release branch
+        if: ${{ ! inputs.release_branch_override }}
         uses: ./.github/actions/check-release-branch # zizmor: ignore[self-repository] -- $/ fails to unpack this repo's dangling symlinks: actions/runner#4626
         with:
           chpl_version: ${{ env.RELEASE_VERSION }}
