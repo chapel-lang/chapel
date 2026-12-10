@@ -609,18 +609,8 @@ class ChapelLanguageServer(LanguageServer):
         edit_text = ": " + type_str
         text_edits = [TextEdit(Range(name_rng.end, name_rng.end), edit_text)]
         colon_label = InlayHintLabelPart(": ")
-        label = InlayHintLabelPart(type_str)
-        typedecl = None
-        if isinstance(type_, (chapel.CompositeType, chapel.EnumType)):
-            typedecl = type_.decl()
-        elif isinstance(type_, chapel.ClassType):
-            if clstype := type_.basic_class_type():
-                typedecl = clstype.decl()
-
-        if typedecl and isinstance(typedecl, chapel.NamedDecl):
-            label.location = location_to_location(typedecl.name_location())
-        elif typedecl:
-            label.location = location_to_location(typedecl.location())
+        type_location = self._type_definition_location(type_)
+        label = InlayHintLabelPart(type_str, location=type_location)
 
         # if the inlay hint is for a loop index type, we cannot insert the type
         # as it would be a syntax error
@@ -637,6 +627,27 @@ class ChapelLanguageServer(LanguageServer):
                 text_edits=text_edits,
             )
         ]
+
+    @staticmethod
+    def _type_definition_location(
+        type_: Optional[chapel.Type],
+    ) -> Optional[Location]:
+        decl = None
+        if isinstance(type_, (chapel.CompositeType, chapel.EnumType)):
+            decl = type_.decl()
+        elif isinstance(type_, chapel.ClassType):
+            if clstype := type_.basic_class_type():
+                decl = clstype.decl()
+
+        if decl is None:
+            return None
+
+        loc = (
+            decl.name_location()
+            if isinstance(decl, chapel.NamedDecl)
+            else decl.location()
+        )
+        return location_to_location(loc)
 
     def get_decl_inlays(
         self,
@@ -678,7 +689,7 @@ class ChapelLanguageServer(LanguageServer):
         context: chapel.Context,
     ) -> Optional[str]:
         """
-        For generic functions (where _fn_return_type_str returns None), attempt
+        For generic functions (where _fn_return_type returns None), attempt
         to compute a return type string in terms of their generic formals'
         names. This works best for parametrically polymorphic functions.
         Do this by using the 'template' mechanism Dyno uses to resolve
@@ -770,13 +781,13 @@ class ChapelLanguageServer(LanguageServer):
 
         return ret_str
 
-    def _fn_return_type_str(
+    def _fn_return_type(
         self,
         fn: chapel.Function,
         sig: chapel.TypedSignature,
-    ) -> Optional[str]:
+    ) -> Optional[chapel.Type]:
         """
-        Return the inferred return type string for a function given its typed
+        Return the inferred return type for a function given its typed
         signature, or None if it cannot be determined or is not needed (e.g.,
         the function already has an explicit return type annotation).
         """
@@ -794,13 +805,14 @@ class ChapelLanguageServer(LanguageServer):
         if not type_ or isinstance(type_, chapel.ErroneousType):
             return None
 
-        return str(type_)
+        return type_
 
     def _fn_inlay_from_type_str(
         self,
         fn: chapel.Function,
         type_str: str,
         data: Optional[Any] = None,
+        type_location: Optional[Location] = None,
     ) -> InlayHint:
         """
         Build the InlayHint for a function return type
@@ -826,7 +838,7 @@ class ChapelLanguageServer(LanguageServer):
             position=position,
             label=[
                 InlayHintLabelPart(": "),
-                InlayHintLabelPart(type_str),
+                InlayHintLabelPart(type_str, location=type_location),
                 InlayHintLabelPart(padding),
             ],
             text_edits=text_edits,
@@ -862,7 +874,13 @@ class ChapelLanguageServer(LanguageServer):
         if sig is None:
             return []
 
-        type_str = self._fn_return_type_str(fn, sig)
+        type_ = self._fn_return_type(fn, sig)
+        if type_ is None and via is None:
+            common_inlays = self.get_common_fn_inlays(decl, fi, [])
+            if common_inlays:
+                return common_inlays
+
+        type_str = str(type_) if type_ is not None else None
         is_generic = False
         if type_str is None and self.generic_return_type_inlays:
             type_str = self._try_generic_fn_return_type_str(
@@ -872,9 +890,20 @@ class ChapelLanguageServer(LanguageServer):
         if type_str is None:
             return []
 
+        if is_generic:
+            template_sig = fn.template_signature()
+            if template_sig is not None:
+                with fi.context.context.track_errors():
+                    qt = self._fn_return_type_for_inlay(fn, template_sig)
+                if qt is not None:
+                    _, type_, _ = qt
+
         return [
             self._fn_inlay_from_type_str(
-                fn, type_str, data={"is_generic": is_generic}
+                fn,
+                type_str,
+                data={"is_generic": is_generic},
+                type_location=self._type_definition_location(type_),
             )
         ]
 
@@ -904,12 +933,8 @@ class ChapelLanguageServer(LanguageServer):
         #   if more instantiations are added later, the inlays will be updated to
         #   either show or not show based on whether the new instantiation
         #   matches the existing one.
-        insts = list(fi.context.instantiations(fn.unique_id()))
-        if len(insts) == 0:
-            return []
-
-        type_strs = set()
-        for i, _ in insts:
+        common_type = None
+        for i, _ in fi.context.instantiations(fn.unique_id()):
             # If any one of the instantiations is purely provided by
             # CLS, don't show common inlays.
             from_real_call = any(
@@ -918,16 +943,25 @@ class ChapelLanguageServer(LanguageServer):
             if not from_real_call:
                 return []
 
-            type_str = self._fn_return_type_str(fn, i)
-            if type_str is None:
+            type_ = self._fn_return_type(fn, i)
+            if type_ is None:
                 return []
 
-            type_strs.add(type_str)
+            if common_type is None:
+                common_type = type_
+            elif type_ != common_type:
+                return []
 
-        if len(type_strs) != 1:
+        if common_type is None:
             return []
 
-        return [self._fn_inlay_from_type_str(fn, type_strs.pop())]
+        return [
+            self._fn_inlay_from_type_str(
+                fn,
+                str(common_type),
+                type_location=self._type_definition_location(common_type),
+            )
+        ]
 
     def get_common_decl_inlays(
         self,
@@ -946,13 +980,30 @@ class ChapelLanguageServer(LanguageServer):
         parent = node.parent_symbol()
         if not isinstance(parent, chapel.Function):
             return inlays
+
+        qt = self._common_instantiation_type(node, fi)
+        if qt is None:
+            return inlays
+
+        inlays.extend(self._get_param_inlays(decl, qt))
+        inlays.extend(self._get_type_inlays(decl, qt))
+        return inlays
+
+    def _common_instantiation_type(
+        self, node: chapel.AstNode, fi: FileInfo
+    ) -> Optional[chapel.QualifiedType]:
+        parent = node.parent_symbol()
+        while parent and not isinstance(parent, chapel.Function):
+            parent = parent.parent_symbol()
+        if not isinstance(parent, chapel.Function):
+            return None
         parent_fn = parent
 
         # Validate that the structure we're resolving is roughly what we'd expect
         parent = parent.parent_symbol()
         while parent:
             if not isinstance(parent, (chapel.Module, chapel.CompositeType)):
-                return inlays
+                return None
             parent = parent.parent_symbol()
 
         # * If there are no instantiations, nothing to show.
@@ -964,7 +1015,7 @@ class ChapelLanguageServer(LanguageServer):
         #   matches the existing one.
         insts = list(fi.context.instantiations(parent_fn.unique_id()))
         if len(insts) == 0:
-            return inlays
+            return None
 
         decl_qts = []
         for i, _ in insts:
@@ -976,9 +1027,9 @@ class ChapelLanguageServer(LanguageServer):
                 ctx != () for ctx in fi.context.call_contexts(i)
             )
             if not from_real_call:
-                return inlays
+                return None
 
-            rr = decl.node.resolve_via(i)
+            rr = node.resolve_via(i)
             if rr is None:
                 break
 
@@ -989,16 +1040,13 @@ class ChapelLanguageServer(LanguageServer):
             decl_qts.append(qt)
 
         if len(decl_qts) != len(insts):
-            return inlays
+            return None
 
         unique_qts = set(decl_qts)
         if len(unique_qts) != 1:
-            return inlays
+            return None
 
-        qt = unique_qts.pop()
-        inlays.extend(self._get_param_inlays(decl, qt))
-        inlays.extend(self._get_type_inlays(decl, qt))
-        return inlays
+        return unique_qts.pop()
 
     def get_call_inlays(
         self, call: chapel.FnCall, via: Optional[chapel.TypedSignature] = None
@@ -1432,32 +1480,27 @@ def run_lsp():
         if not node_and_loc:
             return None
 
-        qt = node_and_loc.node.type()
+        instantiation = fi.get_inst_segment_at_position(params.position)
+        rr = (
+            node_and_loc.node.resolve_via(instantiation)
+            if instantiation
+            else node_and_loc.node.resolve()
+        )
+        qt = rr.type() if rr is not None else None
+        if instantiation is None and (
+            qt is None
+            or not isinstance(
+                qt[1], (chapel.CompositeType, chapel.ClassType, chapel.EnumType)
+            )
+        ):
+            common_qt = ls._common_instantiation_type(node_and_loc.node, fi)
+            if common_qt is not None:
+                qt = common_qt
         if qt is None:
             return None
 
         _, type_, _ = qt
-        if not isinstance(
-            type_, (chapel.CompositeType, chapel.ClassType, chapel.EnumType)
-        ):
-            return None
-
-        decl = None
-        if isinstance(type_, (chapel.CompositeType, chapel.EnumType)):
-            decl = type_.decl()
-        elif isinstance(type_, chapel.ClassType):
-            if clstype := type_.basic_class_type():
-                decl = clstype.decl()
-
-        if not decl:
-            return None
-
-        loc = (
-            decl.name_location()
-            if isinstance(decl, chapel.NamedDecl)
-            else decl.location()
-        )
-        return location_to_location(loc)
+        return ls._type_definition_location(type_)
 
     @server.feature(TEXT_DOCUMENT_DOCUMENT_SYMBOL)
     async def get_sym(ls: ChapelLanguageServer, params: DocumentSymbolParams):
