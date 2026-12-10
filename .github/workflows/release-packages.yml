@@ -7,6 +7,11 @@ on:
         description: 'Chapel release version in major.minor.patch format.'
         type: string
         required: true
+      release_branch_override:
+        description: "Allow running this workflow on a branch that does not correspond to the selected Chapel release version"
+        type: boolean
+        required: true
+        default: false
       tarball_url_or_id:
         description: 'Tarball download URL, or artifact ID if using a GitHub artifact.'
         required: true
@@ -58,8 +63,18 @@ jobs:
             exit 1
           fi
 
+  check-release-branch:
+    runs-on: ubuntu-slim
+    if: ${{ ! inputs.release_branch_override }}
+    steps:
+      - name: check release branch
+        uses: ./.github/actions/check-release-branch # zizmor: ignore[self-repository] -- $/ fails to unpack this repo's dangling symlinks: actions/runner#4626
+        with:
+          chpl_version: ${{ inputs.chpl_version }}
+          clone: true
+
   release-packages:
-    needs: fixup-github-url
+    needs: [fixup-github-url, check-release-branch]
     uses: $/.github/workflows/package-builds.yml
     with:
       chpl_version: ${{ inputs.chpl_version }}

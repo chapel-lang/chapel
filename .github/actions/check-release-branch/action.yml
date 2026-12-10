@@ -1,0 +1,46 @@
+name: Check release branch
+description: Ensure that the branch being used for this workflow is the release branch for the specified Chapel version
+
+inputs:
+  chpl_version:
+    description: Chapel version (in full X.Y.Z format)
+    required: true
+  clone:
+    description: Whether to (sparse) clone the repo as part of this action
+    required: true
+    default: true
+
+env:
+  RELEASE_VERSION: ${{ inputs.chpl_version }}
+
+runs:
+  using: composite
+  steps:
+    - name: check version format
+      shell: bash -euo pipefail {0}
+      run: |
+        if [[ "$(tr -dc '.' <<< "$RELEASE_VERSION" | awk '{ print length; }')" -ne 2 ]]; then
+          echo "Expected X.Y.Z version string, got: $RELEASE_VERSION"
+          exit 1
+        fi
+    - name: sparse check out repo, just to check release branch
+      if: inputs.clone == 'true'
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - name: check we are on release branch for version
+      shell: bash -euo pipefail {0}
+      run: |
+        release_ver_no_zero_patch=$RELEASE_VERSION
+        read -r major minor patch < <(echo "$RELEASE_VERSION" | ( IFS=".$IFS" ; read -r a b c && echo "$a" "$b" "$c" ))
+        if [ "$patch" = "0" ]
+        then
+          echo "Truncating patch version '$patch' from release $RELEASE_VERSION to determine branch name"
+          release_ver_no_zero_patch="$major.$minor"
+        fi
+        release_branch="release/$release_ver_no_zero_patch"
+        if [ "$(git rev-parse HEAD)" != "$(git rev-parse "$release_branch")" ]
+        then
+          echo "Not on expected release branch $release_branch for version $RELEASE_VERSION, aborting"
+          exit 1
+        fi
