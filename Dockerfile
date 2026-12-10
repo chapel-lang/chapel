@@ -67,6 +67,9 @@ COPY . .
 # build Chapel for both C and LLVM backends
 RUN CHPL_TARGET_COMPILER=llvm make -j$MAKE_THREADS
 RUN CHPL_TARGET_COMPILER=gnu make -j$MAKE_THREADS
+# build lib-pic runtimes
+RUN CHPL_TARGET_COMPILER=llvm CHPL_LIB_PIC=pic make -j$MAKE_THREADS -C $CHPL_HOME
+RUN CHPL_TARGET_COMPILER=gnu CHPL_LIB_PIC=pic make -j$MAKE_THREADS -C $CHPL_HOME
 RUN make -j$MAKE_THREADS chpldoc test-venv mason
 RUN make -j$MAKE_THREADS chapel-py-venv chplcheck chpl-language-server
 RUN make -j$MAKE_THREADS c2chapel
