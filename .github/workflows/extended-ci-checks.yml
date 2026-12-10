@@ -301,6 +301,7 @@ jobs:
             export CC
             CXX=$(which g++)
             export CXX
+          make-targets: DEBUG=0 WARNINGS=1 OPTIMIZE=1 ASSERTS=1 all test-venv spectests
 
   python-version-tests:
     strategy:
