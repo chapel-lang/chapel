@@ -209,19 +209,20 @@ class Chapel < Formula
     cd libexec do
       ["none", "pic"].each do |lib_pic|
         ["llvm", cbackend].each do |target_compiler|
-          with_env(CHPL_LIB_PIC: lib_pic,
-                   CHPL_TARGET_COMPILER: target_compiler) do
+          with_env(CHPL_LIB_PIC: lib_pic, CHPL_TARGET_COMPILER: target_compiler) do
             system "util/test/checkChplInstall"
             # gnu with GASNet requires https://github.com/chapel-lang/chapel/pull/27652
             next if target_compiler == "gnu"
-            with_env(CHPL_COMM:              "gasnet",
-                     CHPL_COMM_SUBSTRATE:    "udp",
-                     GASNET_SPAWNFN:         "L",
-                     GASNET_ROUTE_OUTPUT:    "0",
-                     GASNET_QUIET:           "Y",
-                     GASNET_MASTERIP:        "127.0.0.1",
-                     GASNET_WORKERIP:        "127.0.0.0",
-                     CHPL_RT_OVERSUBSCRIBED: "yes",
+
+            with_env(
+              CHPL_COMM:              "gasnet",
+              CHPL_COMM_SUBSTRATE:    "udp",
+              GASNET_SPAWNFN:         "L",
+              GASNET_ROUTE_OUTPUT:    "0",
+              GASNET_QUIET:           "Y",
+              GASNET_MASTERIP:        "127.0.0.1",
+              GASNET_WORKERIP:        "127.0.0.0",
+              CHPL_RT_OVERSUBSCRIBED: "yes",
             ) do
               system "util/test/checkChplInstall"
             end
