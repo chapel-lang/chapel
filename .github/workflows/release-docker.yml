@@ -37,19 +37,20 @@ jobs:
       RELEASE_VERSION: ${{ inputs.chpl_version }}
       IMAGE_NAME: ${{ matrix.image_name }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           driver-opts: network=host
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ ! inputs.release_branch_override }}
+        with:
+          persist-credentials: false
       - name: check release branch
         if: ${{ ! inputs.release_branch_override }}
         uses: ./.github/actions/check-release-branch # zizmor: ignore[self-repository] -- $/ fails to unpack this repo's dangling symlinks: actions/runner#4626
         with:
           chpl_version: ${{ env.RELEASE_VERSION }}
-      - name: get release branch SHA
+      - name: determine release branch name
         run: |
           release_ver_no_zero_patch=$RELEASE_VERSION
           read -r major minor patch < <(echo "$RELEASE_VERSION" | ( IFS=".$IFS" ; read -r a b c && echo "$a" "$b" "$c" ))
@@ -59,15 +60,24 @@ jobs:
             release_ver_no_zero_patch="$major.$minor"
           fi
 
-          release_branch="release/$release_ver_no_zero_patch"
-          sha=$(git rev-parse "$release_branch")
-          echo "SHA_TAG=$sha" >> "$GITHUB_ENV"
+          RELEASE_BRANCH="release/$release_ver_no_zero_patch"
+          echo "RELEASE_BRANCH=$RELEASE_BRANCH" >> "$GITHUB_ENV"
+      - name: check out release branch ${{ env.RELEASE_BRANCH }}
+        if: ${{ inputs.release_branch_override }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ env.RELEASE_BRANCH }}
+      - name: get SHA of release branch ${{ env.RELEASE_BRANCH }}
+        run: |
+          SHA=$(git rev-parse "$RELEASE_BRANCH")
+          echo "SHA=$SHA" >> "$GITHUB_ENV"
       - name: set vars
         run: |
           IMAGE_NO_TAG="$EXTERNAL_REGISTRY/$NAMESPACE/$IMAGE_NAME"
           {
             echo "IMAGE_NO_TAG=$IMAGE_NO_TAG"
-            echo "SHA_TAGGED_IMAGE=$IMAGE_NO_TAG:$SHA_TAG"
+            echo "SHA_TAGGED_IMAGE=$IMAGE_NO_TAG:$SHA"
             echo "RELEASE_TAGGED_IMAGE=$IMAGE_NO_TAG:$RELEASE_VERSION"
             echo "LATEST_TAGGED_IMAGE=$IMAGE_NO_TAG:latest"
           } >> "$GITHUB_ENV"
