@@ -4,9 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       CHAPEL_CI_IMAGE:
+        description: 'CI image to use in building tarball. Should almost always be left default.'
         type: string
         default: ghcr.io/chapel-lang/chapel-github-ci:latest
       chpl_version:
+        description: 'Chapel release version in major.minor.patch format.'
         type: string
         required: true
       release_branch_override:

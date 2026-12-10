@@ -415,6 +415,7 @@ jobs:
           setup: |
             export CHPL_LLVM=system
           test-paths: test/release/examples test/llvm
+          make-targets: DEBUG=0 WARNINGS=1 OPTIMIZE=1 ASSERTS=1 all test-venv spectests
 
   build-linuxbrew:
     runs-on: ubuntu-latest

@@ -127,12 +127,55 @@ defaults:
     shell: bash -euo pipefail {0}
 
 jobs:
+  resolve-image:
+    name: Resolve CI image (${{ inputs.configuration }})
+    runs-on: ubuntu-slim
+    outputs:
+      image: ${{ steps.resolve.outputs.image }}
+    steps:
+      - name: resolve image digest
+        id: resolve
+        env:
+          CI_IMAGE: ${{ inputs.use-container && inputs.CHAPEL_CI_IMAGE || '' }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          # Pin the image tag to a digest so all jobs use the same image
+          # even if the tag (e.g. :latest) moves during the run.
+          if [[ -n "$CI_IMAGE" && "$CI_IMAGE" != *@* ]]; then
+            image_repo="${CI_IMAGE#ghcr.io/}"
+            image_tag=latest
+            if [[ "${image_repo##*/}" == *:* ]]; then
+              image_tag="${image_repo##*:}"
+              image_repo="${image_repo%:*}"
+            fi
+            image_digest=$(
+              registry_token=$(curl -fsS -u "$GITHUB_ACTOR:$GITHUB_TOKEN" \
+                "https://ghcr.io/token?scope=repository:$image_repo:pull" |
+                jq -er .token) &&
+              curl -fsSI \
+                -H "Authorization: Bearer $registry_token" \
+                -H "Accept: application/vnd.oci.image.index.v1+json" \
+                -H "Accept: application/vnd.docker.distribution.manifest.list.v2+json" \
+                -H "Accept: application/vnd.oci.image.manifest.v1+json" \
+                -H "Accept: application/vnd.docker.distribution.manifest.v2+json" \
+                "https://ghcr.io/v2/$image_repo/manifests/$image_tag" |
+                awk 'tolower($1) == "docker-content-digest:" { gsub(/\r/, "", $2); print $2 }'
+            ) || image_digest=""
+            if [[ -n "$image_digest" ]]; then
+              CI_IMAGE="ghcr.io/$image_repo@$image_digest"
+            else
+              echo "::warning::Could not resolve digest for $CI_IMAGE; using the tag as-is"
+            fi
+          fi
+          echo "image=$CI_IMAGE" | tee -a "$GITHUB_OUTPUT"
+
   build:
     name: Build Chapel (${{ inputs.configuration }})
+    needs: resolve-image
     runs-on: ${{ inputs.runner }}
     timeout-minutes: ${{ inputs.timeout-minutes }}
     container:
-      image: ${{ inputs.use-container && inputs.CHAPEL_CI_IMAGE || '' }}
+      image: ${{ needs.resolve-image.outputs.image }}
       options: --user chpl-tester ${{ inputs.container-options }}
       credentials:
         username: ${{ github.actor }}
@@ -140,6 +183,9 @@ jobs:
     outputs:
       units: ${{ steps.test-directories.outputs.units }}
       build-diagnostics-url: ${{ steps.upload-build-diagnostics.outputs.artifact-url }}
+      image-os: ${{ steps.build-chapel.outputs.image-os }}
+      image-version: ${{ steps.build-chapel.outputs.image-version }}
+      brew-formulae: ${{ steps.build-chapel.outputs.brew-formulae }}
     steps:
       - name: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -151,6 +197,7 @@ jobs:
           key: ${{ inputs.ccache-key || format('ccache-{0}-{1}', github.job, inputs.configuration) }}
           save: ${{ inputs.ccache-save }}
       - name: build Chapel
+        id: build-chapel
         env:
           BUILD_STEPS: ${{ inputs.build-steps }}
           MAKE_TARGETS_TO_BUILD: ${{ inputs.make-targets }}
@@ -160,7 +207,12 @@ jobs:
           mkdir -p "$diagnostics_dir"
           {
             # put ccache executables at front of PATH
-            export PATH="/usr/lib/ccache:/usr/local/opt/ccache/libexec:$PATH"
+            if [[ "${RUNNER_OS:-}" == "macOS" ]]; then
+              ccache_libexec="$(brew --prefix ccache)/libexec"
+              export PATH="$ccache_libexec:$PATH"
+            else
+              export PATH="/usr/lib/ccache:/usr/local/opt/ccache/libexec:$PATH"
+            fi
 
             echo "$PRE_BUILD_STEPS" > "$RUNNER_TEMP/pre-build-steps.bash"
             # shellcheck source=/dev/null
@@ -169,6 +221,18 @@ jobs:
               # shellcheck source=/dev/null
               source "$CRON_SCRIPT"
             fi
+
+            brew_formulae=""
+            if command -v brew > /dev/null; then
+              brew_formulae=$(brew list --formula --versions | LC_ALL=C sort)
+            fi
+            {
+              echo "image-os=${ImageOS:-}"
+              echo "image-version=${ImageVersion:-}"
+              echo "brew-formulae<<EOF_BREW"
+              printf '%s\n' "$brew_formulae"
+              echo "EOF_BREW"
+            } >> "$GITHUB_OUTPUT"
 
             "$CHPL_HOME/util/printchplenv" --all --internal | \
               tee "$diagnostics_dir/printchplenv.txt"
@@ -398,11 +462,11 @@ jobs:
 
   run-tests:
     name: Test ${{ matrix.name }} (${{ inputs.configuration }})
-    needs: plan
+    needs: [resolve-image, build, plan]
     runs-on: ${{ inputs.runner }}
     timeout-minutes: ${{ inputs.timeout-minutes }}
     container:
-      image: ${{ inputs.use-container && inputs.CHAPEL_CI_IMAGE || '' }}
+      image: ${{ needs.resolve-image.outputs.image }}
       options: --user chpl-tester ${{ inputs.container-options }}
       credentials:
         username: ${{ github.actor }}
@@ -436,9 +500,23 @@ jobs:
           TEST_PARALLELISM: ${{ inputs.test-parallelism }}
           FUTURES_MODE: ${{ inputs.futures-mode }}
           TEST_UNITS: ${{ matrix.units }}
+          USE_CONTAINER: ${{ inputs.use-container }}
+          BUILD_IMAGE_OS: ${{ needs.build.outputs.image-os }}
+          BUILD_IMAGE_VERSION: ${{ needs.build.outputs.image-version }}
+          BUILD_BREW_FORMULAE: ${{ needs.build.outputs.brew-formulae }}
         run: |
           mkdir -p "$PARATEST_RESULTS_DIR"
           touch "$PARATEST_RESULTS_DIR/job.txt"
+
+          if [[ "$USE_CONTAINER" != "true" ]]; then
+            if [[ "${ImageOS:-}" != "$BUILD_IMAGE_OS" ||
+                  "${ImageVersion:-}" != "$BUILD_IMAGE_VERSION" ]]; then
+              echo "::error::Runner image differs from build: built with ${BUILD_IMAGE_OS:-unknown} ${BUILD_IMAGE_VERSION:-unknown}, running with ${ImageOS:-unknown} ${ImageVersion:-unknown}"
+              exit 1
+            elif [[ -z "$BUILD_IMAGE_OS" || -z "$BUILD_IMAGE_VERSION" ]]; then
+              echo "::warning::Runner image metadata is unavailable; image versions cannot be compared"
+            fi
+          fi
 
           echo "$PRE_BUILD_STEPS" > "$RUNNER_TEMP/pre-build-steps.bash"
           # shellcheck source=/dev/null
@@ -446,6 +524,20 @@ jobs:
           if [[ -n "$CRON_SCRIPT" ]]; then
             # shellcheck source=/dev/null
             source "$CRON_SCRIPT"
+          fi
+
+          if [[ "$USE_CONTAINER" != "true" && -n "$BUILD_BREW_FORMULAE" ]]; then
+            if command -v brew > /dev/null; then
+              brew list --formula --versions | LC_ALL=C sort \
+                > "$RUNNER_TEMP/current-brew-formulae.txt"
+            else
+              : > "$RUNNER_TEMP/current-brew-formulae.txt"
+            fi
+            if ! diff -u <(printf '%s\n' "$BUILD_BREW_FORMULAE") \
+              "$RUNNER_TEMP/current-brew-formulae.txt"; then
+              echo "::error::Homebrew formula versions differ from the build job"
+              exit 1
+            fi
           fi
 
           # limit core files to 0 to avoid filling up /dev/shm

@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       chpl_version:
+        description: 'Chapel release version in major.minor.patch format.'
         type: string
         required: true
       release_branch_override:
@@ -11,11 +12,12 @@ on:
         type: boolean
         required: true
         default: false
-      # Tarball download URL, or artifact ID if using a GitHub artifact
       tarball_url_or_id:
+        description: 'Tarball download URL, or artifact ID if using a GitHub artifact.'
         required: true
         type: string
       package_version:
+        description: 'Package-specific version/revision number (not Chapel version). Should be 1 unless we re-spin published packages.'
         required: true
         type: number
         default: 1
