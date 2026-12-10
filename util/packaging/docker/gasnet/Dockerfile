@@ -5,11 +5,7 @@ ARG MAKE_THREADS=1
 ENV CHPL_COMM=gasnet
 ENV CHPL_RT_OVERSUBSCRIBED=yes
 
-RUN CHPL_TARGET_COMPILER=llvm make -j$MAKE_THREADS -C $CHPL_HOME
-RUN CHPL_TARGET_COMPILER=gnu make -j$MAKE_THREADS -C $CHPL_HOME
-RUN CHPL_TARGET_COMPILER=llvm CHPL_LIB_PIC=pic make -j$MAKE_THREADS -C $CHPL_HOME
-RUN CHPL_TARGET_COMPILER=gnu CHPL_LIB_PIC=pic make -j$MAKE_THREADS -C $CHPL_HOME
-RUN make -j$MAKE_THREADS -C $CHPL_HOME chpldoc test-venv mason
-RUN make -j$MAKE_THREADS -C $CHPL_HOME cleanall
+RUN ./util/packaging/docker/util/build-chapel.bash
+RUN ./util/packaging/docker/util/clean-chapel.bash
 
 ENV GASNET_SPAWNFN=L
