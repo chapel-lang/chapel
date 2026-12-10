@@ -78,7 +78,7 @@ jobs:
         if: ${{ env.upstream_changed == 'true' }}
         run: |
           BRANCH_NAME=update-chapel-homebrew-release-${HASH_SUBSTRING}
-          if git ls-remote --heads origin "$BRANCH_NAME" | grep -q "$BRANCH_NAME"; then
+          if grep -q "$BRANCH_NAME" < <(git ls-remote --heads origin "$BRANCH_NAME"); then
             echo "Branch $BRANCH_NAME already exists."
             echo "branch_exists=true" >> "$GITHUB_ENV"
           else
@@ -122,8 +122,7 @@ jobs:
         if: ${{ failure() && env.merge_conflict == 'true' }}
         run: |
           ISSUE_TITLE="Homebrew formula update conflicts with local changes (${HASH_SUBSTRING})"
-          if gh issue list --state open --limit 100 --json title --jq '.[].title' |
-              grep -Fqx "$ISSUE_TITLE"; then
+          if grep -Fqx "$ISSUE_TITLE" < <(gh issue list --state open --limit 100 --json title --jq '.[].title'); then
             echo "An open issue already tracks this conflict."
             exit 0
           fi
