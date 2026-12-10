@@ -730,17 +730,19 @@ jobs:
               echo "Expected $EXPECTED_JOBS runners, only $actual_jobs runners reported." \
                 > "$FAILURE_EMAIL_ADDENDUM"
             fi
+            failures_output="$RUNNER_TEMP/failed-tests-output.txt"
+            "$CHPL_HOME/util/test/print_start_test_log_failures" --ga-groups \
+              "$AGGREGATED_RESULTS_DIR/results.log" > "$failures_output" ||
+              echo "::warning::Failed to extract output of failed tests"
             mapfile -t failed_tests < <(
-              grep -a '^\[Error' "$AGGREGATED_RESULTS_DIR/results.log.summary" 2>/dev/null || true
+              sed -n 's/^::group:://p' "$failures_output"
             )
             num_failed_tests=${#failed_tests[@]}
             if (( num_failed_tests > 0 )); then
               echo
               echo "Output of failed tests:"
               echo "-----------------------"
-              "$CHPL_HOME/util/test/print_start_test_log_failures" --ga-groups \
-                "$AGGREGATED_RESULTS_DIR/results.log" ||
-                echo "::warning::Failed to extract output of failed tests"
+              cat "$failures_output"
 
               max_listed=50
               if [[ -s "$FAILURE_EMAIL_ADDENDUM" ]]; then
