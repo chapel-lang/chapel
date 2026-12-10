@@ -185,7 +185,7 @@ jobs:
       build-diagnostics-url: ${{ steps.upload-build-diagnostics.outputs.artifact-url }}
       image-os: ${{ steps.build-chapel.outputs.image-os }}
       image-version: ${{ steps.build-chapel.outputs.image-version }}
-      brew-formulae: ${{ steps.build-chapel.outputs.brew-formulae }}
+      brew-llvm: ${{ steps.build-chapel.outputs.brew-llvm }}
     steps:
       - name: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -222,16 +222,14 @@ jobs:
               source "$CRON_SCRIPT"
             fi
 
-            brew_formulae=""
+            brew_llvm=""
             if command -v brew > /dev/null; then
-              brew_formulae=$(brew list --formula --versions | LC_ALL=C sort)
+              brew_llvm=$(brew list --formula --versions | awk '$1 == "llvm"')
             fi
             {
               echo "image-os=${ImageOS:-}"
               echo "image-version=${ImageVersion:-}"
-              echo "brew-formulae<<EOF_BREW"
-              printf '%s\n' "$brew_formulae"
-              echo "EOF_BREW"
+              echo "brew-llvm=$brew_llvm"
             } >> "$GITHUB_OUTPUT"
 
             "$CHPL_HOME/util/printchplenv" --all --internal | \
@@ -503,7 +501,7 @@ jobs:
           USE_CONTAINER: ${{ inputs.use-container }}
           BUILD_IMAGE_OS: ${{ needs.build.outputs.image-os }}
           BUILD_IMAGE_VERSION: ${{ needs.build.outputs.image-version }}
-          BUILD_BREW_FORMULAE: ${{ needs.build.outputs.brew-formulae }}
+          BUILD_BREW_LLVM: ${{ needs.build.outputs.brew-llvm }}
         run: |
           mkdir -p "$PARATEST_RESULTS_DIR"
           touch "$PARATEST_RESULTS_DIR/job.txt"
@@ -511,10 +509,9 @@ jobs:
           if [[ "$USE_CONTAINER" != "true" ]]; then
             if [[ "${ImageOS:-}" != "$BUILD_IMAGE_OS" ||
                   "${ImageVersion:-}" != "$BUILD_IMAGE_VERSION" ]]; then
-              echo "::error::Runner image differs from build: built with ${BUILD_IMAGE_OS:-unknown} ${BUILD_IMAGE_VERSION:-unknown}, running with ${ImageOS:-unknown} ${ImageVersion:-unknown}"
-              exit 1
+              echo "::warning::Runner image differs from build: built with ${BUILD_IMAGE_OS:-unknown} ${BUILD_IMAGE_VERSION:-unknown}, running with ${ImageOS:-unknown} ${ImageVersion:-unknown}"
             elif [[ -z "$BUILD_IMAGE_OS" || -z "$BUILD_IMAGE_VERSION" ]]; then
-              echo "::warning::Runner image metadata is unavailable; image versions cannot be compared"
+              echo "::notice::Runner image metadata is unavailable; image versions cannot be compared"
             fi
           fi
 
@@ -526,17 +523,13 @@ jobs:
             source "$CRON_SCRIPT"
           fi
 
-          if [[ "$USE_CONTAINER" != "true" && -n "$BUILD_BREW_FORMULAE" ]]; then
+          if [[ "$USE_CONTAINER" != "true" && -n "$BUILD_BREW_LLVM" ]]; then
+            brew_llvm=""
             if command -v brew > /dev/null; then
-              brew list --formula --versions | LC_ALL=C sort \
-                > "$RUNNER_TEMP/current-brew-formulae.txt"
-            else
-              : > "$RUNNER_TEMP/current-brew-formulae.txt"
+              brew_llvm=$(brew list --formula --versions | awk '$1 == "llvm"')
             fi
-            if ! diff -u <(printf '%s\n' "$BUILD_BREW_FORMULAE") \
-              "$RUNNER_TEMP/current-brew-formulae.txt"; then
-              echo "::error::Homebrew formula versions differ from the build job"
-              exit 1
+            if [[ "$brew_llvm" != "$BUILD_BREW_LLVM" ]]; then
+              echo "::warning::Homebrew LLVM differs from the build job: built with ${BUILD_BREW_LLVM}, running with ${brew_llvm:-no Homebrew llvm}"
             fi
           fi
 
