@@ -64,13 +64,10 @@ ARG MAKE_THREADS=1
 # acquire sources
 COPY . .
 
-# build Chapel for both C and LLVM backends
-RUN CHPL_TARGET_COMPILER=llvm make -j$MAKE_THREADS
-RUN CHPL_TARGET_COMPILER=gnu make -j$MAKE_THREADS
-RUN make -j$MAKE_THREADS chpldoc test-venv mason
-RUN make -j$MAKE_THREADS chapel-py-venv chplcheck chpl-language-server
-RUN make -j$MAKE_THREADS c2chapel
-RUN make -j$MAKE_THREADS cleanall
+
+RUN ./util/packaging/docker/util/build-chapel.bash
+RUN ./util/packaging/docker/util/build-chapel-tools.bash
+RUN ./util/packaging/docker/util/clean-chapel.bash
 
 # Hack to get access to Chapel binaries
 RUN cd $CHPL_HOME/bin && ln -s */* .
