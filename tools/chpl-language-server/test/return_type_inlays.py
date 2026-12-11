@@ -44,6 +44,7 @@ class FnDecl:
     where_expr: str = ""
     yield_expr: str = ""  # defaults to return_expr
     expected_type: str = ""  # expected inlay if any
+    insertable: bool = True
     explicit_return_type: str = (
         ""  # if set, fn has explicit annotation (expect no inlay)
     )
@@ -145,7 +146,9 @@ def _render_fn_variant(
             lines.append(decl)
             if d.expected_type:
                 type_text = d.expected_type + (" " if d.throws else "")
-                inlays.append((pos((len(lines) - 1, inlay_col)), type_text))
+                inlays.append(
+                    (pos((len(lines) - 1, inlay_col)), type_text, d.insertable)
+                )
 
     lines.append(f"record {record_name} {{")
     if variant == _FnVariant.METHOD:
@@ -254,6 +257,52 @@ async def client_no_common_return_inlays(lsp_client: LanguageClient):
     await lsp_client.shutdown_session()
 
 
+@pytest_lsp.fixture(
+    config=ClientServerConfig(
+        server_command=[
+            sys.executable,
+            CLS_PATH(),
+            "--resolver",
+            "--no-show-instantiations",
+            "--return-type-inlays",
+            "--generic-return-type-inlays",
+            "--no-type-inlays",
+            "--no-param-inlays",
+            "--no-literal-arg-inlays",
+            "--end-markers=none",
+        ],
+        client_factory=get_base_client,
+    )
+)
+async def client_no_show_instantiations(lsp_client: LanguageClient):
+    params = InitializeParams(capabilities=ClientCapabilities())
+    await lsp_client.initialize_session(params)
+    yield
+    await lsp_client.shutdown_session()
+
+
+@pytest.mark.asyncio
+async def test_common_return_type_inlay_without_code_lens(
+    client_no_show_instantiations: LanguageClient,
+):
+    client = client_no_show_instantiations
+    lib = "module Lib {\n  proc foo(x) do return x;\n}\n"
+    async with source_files(
+        client,
+        Lib=lib,
+        A='module A { use Lib; foo("str"); }\n',
+        B='module B { use Lib; foo(b"bytes"); }\n',
+    ) as doc:
+        await save_file(client, doc("A"))
+        await check_type_inlay_hints(
+            client,
+            doc("Lib"),
+            rng((0, 0), endpos(lib)),
+            [(pos((1, 13)), "x.type", False)],
+        )
+        await check_goto_type_def(client, doc("Lib"), pos((1, 11)), None)
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "declaration, expression, type_text, destination, declaration_text",
@@ -335,7 +384,7 @@ async def test_return_type_inlay_instantiation_links(
                 client,
                 doc,
                 rng((0, 0), endpos(file)),
-                [(pos((0, 16)), type_text)],
+                [(pos((0, 16)), type_text, False)],
             )
             assert isinstance(inlays[0].label, list)
             location = inlays[0].label[1].location
@@ -357,7 +406,10 @@ async def test_generic_return_type_inlay_link(client: LanguageClient):
 
     async with source_file(client, file) as doc:
         inlays = await check_type_inlay_hints(
-            client, doc, rng((0, 0), endpos(file)), [(pos((1, 20)), "Box(t)")]
+            client,
+            doc,
+            rng((0, 0), endpos(file)),
+            [(pos((1, 20)), "Box(t)", False)],
         )
         assert isinstance(inlays[0].label, list)
         location = inlays[0].label[1].location
@@ -388,7 +440,7 @@ async def test_common_identity_return_type_inlay_link(
             client,
             doc,
             rng((0, 0), endpos(file)),
-            [(pos((0, column)), "string")],
+            [(pos((0, column)), "string", False)],
         )
         assert isinstance(inlays[0].label, list)
         location = inlays[0].label[1].location
@@ -396,6 +448,37 @@ async def test_common_identity_return_type_inlay_link(
         assert check_dst(
             doc, location, internal_module("String"), "record _string"
         )
+
+
+@pytest.mark.asyncio
+async def test_instantiated_return_type_inlay_is_not_insertable(
+    client: LanguageClient,
+):
+    file = """module Main {
+  module Shapes { record R {} }
+  proc identity(x) do return x;
+  identity(new Shapes.R());
+}
+"""
+    async with source_file(client, file) as doc:
+        lenses = await check_generic_code_lenses(
+            client, doc, [(pos((2, 7)), 2)]
+        )
+        for index in [None, 1, 0]:
+            if index is not None:
+                command = lenses[(2, 7)][index].command
+                assert command is not None
+                await execute_command(client, command)
+            inlays = await check_type_inlay_hints(
+                client,
+                doc,
+                rng((0, 0), endpos(file)),
+                [(pos((2, 18)), "R", False)],
+            )
+            assert isinstance(inlays[0].label, list)
+            location = inlays[0].label[1].location
+            assert location is not None
+            assert check_dst(doc, location, pos((1, 25)), "record R")
 
 
 @pytest.mark.asyncio
@@ -408,7 +491,10 @@ async def test_common_return_type_inlay_link(client: LanguageClient):
 
     async with source_file(client, file) as doc:
         inlays = await check_type_inlay_hints(
-            client, doc, rng((0, 0), endpos(file)), [(pos((0, 11)), "string")]
+            client,
+            doc,
+            rng((0, 0), endpos(file)),
+            [(pos((0, 11)), "string", False)],
         )
         assert isinstance(inlays[0].label, list)
         location = inlays[0].label[1].location
@@ -451,7 +537,7 @@ async def test_common_return_type_inlay_ambiguous_link(client: LanguageClient):
                 client,
                 doc,
                 rng((0, 0), endpos(file)),
-                [(pos((4, 18)), type_text)],
+                [(pos((4, 18)), type_text, False)],
             )
             assert isinstance(inlays[0].label, list)
             location = inlays[0].label[1].location
@@ -570,7 +656,7 @@ async def test_fn_type_inlay_common_when_generic_inlays_disabled(
             proc id(x) do return x;
             id(1);
            """
-    inlays = [(pos((0, 10)), "int(64)")]
+    inlays = [(pos((0, 10)), "int(64)", False)]
     async with source_file(client_no_generic_return_inlays, file) as doc:
         await check_type_inlay_hints(
             client_no_generic_return_inlays,
@@ -588,7 +674,7 @@ async def test_fn_type_inlay_generic_when_common_inlays_disabled(
             proc id(x) do return x;
             id(1);
            """
-    inlays = [(pos((0, 10)), "x.type")]
+    inlays = [(pos((0, 10)), "x.type", False)]
     async with source_file(client_no_common_return_inlays, file) as doc:
         await check_type_inlay_hints(
             client_no_common_return_inlays,
@@ -620,7 +706,15 @@ async def test_fn_type_inlay_generic_identity(client: LanguageClient):
     """
     await check_fn_variants(
         client,
-        [FnDecl("idk1", params="x", return_expr="x", expected_type="x.type")],
+        [
+            FnDecl(
+                "idk1",
+                params="x",
+                return_expr="x",
+                expected_type="x.type",
+                insertable=False,
+            )
+        ],
     )
 
 
@@ -634,7 +728,11 @@ async def test_fn_type_inlay_generic_const_return(client: LanguageClient):
         client,
         [
             FnDecl(
-                "idk2", params="x", return_expr="42", expected_type="int(64)"
+                "idk2",
+                params="x",
+                return_expr="42",
+                expected_type="int(64)",
+                insertable=False,
             ),
             FnCall("idk2", "10"),
             FnCall("idk2", "10.0"),
@@ -655,6 +753,7 @@ async def test_fn_type_inlay_generic_pair(client: LanguageClient):
                 params="x, y",
                 return_expr="(x, y)",
                 expected_type="(x.type, y.type)",
+                insertable=False,
                 do_body=True,
             )
         ],
@@ -675,6 +774,7 @@ async def test_fn_type_inlay_type_query_list(client: LanguageClient):
                 params="x: list(?eltType)",
                 return_expr="x.first",
                 expected_type="eltType",
+                insertable=False,
                 do_body=True,
             )
         ],
@@ -696,6 +796,7 @@ async def test_fn_type_inlay_type_query_via_type_proc(client: LanguageClient):
                 params="x: id(?hmm)",
                 return_expr="x",
                 expected_type="hmm",
+                insertable=False,
                 do_body=True,
             )
         ],
@@ -717,6 +818,7 @@ async def test_fn_type_inlay_generic_twice(client: LanguageClient):
                 params="x, y: x.type",
                 return_expr="y",
                 expected_type="x.type",
+                insertable=False,
                 do_body=True,
             )
         ],
@@ -739,6 +841,7 @@ async def test_fn_type_inlay_type_query_in_complex_access(
                 params="x: list(?tq).eltType",
                 return_expr="x",
                 expected_type="tq",
+                insertable=False,
                 do_body=True,
             )
         ],

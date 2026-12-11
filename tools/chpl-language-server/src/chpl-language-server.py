@@ -318,6 +318,11 @@ class ChapelLanguageServer(LanguageServer):
 
                 self.get_file_info("file://" + file, do_update=False)
 
+    def process_compilation_files(self, context: ContextContainer):
+        context_id = self.context_ids[context]
+        for file in context.file_paths:
+            self.get_file_info("file://" + file, context_id=context_id)
+
     def get_file_info(
         self,
         uri: str,
@@ -548,7 +553,11 @@ class ChapelLanguageServer(LanguageServer):
         ]
 
     def _get_type_inlays(
-        self, decl: NodeAndRange, qt: chapel.QualifiedType
+        self,
+        decl: NodeAndRange,
+        qt: chapel.QualifiedType,
+        *,
+        insertable: bool = True,
     ) -> List[InlayHint]:
         if not self.type_inlays:
             return []
@@ -607,7 +616,11 @@ class ChapelLanguageServer(LanguageServer):
 
         name_rng = location_to_range(decl.node.name_location())
         edit_text = ": " + type_str
-        text_edits = [TextEdit(Range(name_rng.end, name_rng.end), edit_text)]
+        text_edits = (
+            [TextEdit(Range(name_rng.end, name_rng.end), edit_text)]
+            if insertable
+            else None
+        )
         colon_label = InlayHintLabelPart(": ")
         type_location = self._type_definition_location(type_)
         label = InlayHintLabelPart(type_str, location=type_location)
@@ -669,7 +682,9 @@ class ChapelLanguageServer(LanguageServer):
             return inlays
 
         inlays.extend(self._get_param_inlays(decl, qt))
-        inlays.extend(self._get_type_inlays(decl, qt))
+        # Annotating a formal can change which calls the function accepts.
+        insertable = via is None and not isinstance(decl.node, chapel.Formal)
+        inlays.extend(self._get_type_inlays(decl, qt, insertable=insertable))
         return inlays
 
     def _fn_return_type_for_inlay(
@@ -811,6 +826,8 @@ class ChapelLanguageServer(LanguageServer):
         self,
         fn: chapel.Function,
         type_str: str,
+        *,
+        insertable: bool = True,
         data: Optional[Any] = None,
         type_location: Optional[Location] = None,
     ) -> InlayHint:
@@ -832,8 +849,10 @@ class ChapelLanguageServer(LanguageServer):
             padding = " "
 
         position = location_to_range(loc).end
-        edit_text = ": " + type_str + padding
-        text_edits = [TextEdit(Range(position, position), edit_text)]
+        text_edits = None
+        if insertable:
+            edit_text = ": " + type_str + padding
+            text_edits = [TextEdit(Range(position, position), edit_text)]
         return InlayHint(
             position=position,
             label=[
@@ -902,6 +921,7 @@ class ChapelLanguageServer(LanguageServer):
             self._fn_inlay_from_type_str(
                 fn,
                 type_str,
+                insertable=via is None and not is_generic,
                 data={"is_generic": is_generic},
                 type_location=self._type_definition_location(type_),
             )
@@ -959,6 +979,7 @@ class ChapelLanguageServer(LanguageServer):
             self._fn_inlay_from_type_str(
                 fn,
                 str(common_type),
+                insertable=False,
                 type_location=self._type_definition_location(common_type),
             )
         ]
@@ -981,29 +1002,39 @@ class ChapelLanguageServer(LanguageServer):
         if not isinstance(parent, chapel.Function):
             return inlays
 
-        qt = self._common_instantiation_type(node, fi)
-        if qt is None:
+        qts = self._instantiation_qualified_types(node, fi)
+        if not qts:
             return inlays
 
-        inlays.extend(self._get_param_inlays(decl, qt))
-        inlays.extend(self._get_type_inlays(decl, qt))
+        if len(set(qts)) == 1:
+            inlays.extend(self._get_param_inlays(decl, qts[0]))
+        if len({qt[1] for qt in qts}) == 1:
+            # Common types need not have common param values. Neither proves
+            # that the type's spelling is valid in the declaration's scope.
+            inlays.extend(self._get_type_inlays(decl, qts[0], insertable=False))
         return inlays
 
-    def _common_instantiation_type(
-        self, node: chapel.AstNode, fi: FileInfo
-    ) -> Optional[chapel.QualifiedType]:
+    @staticmethod
+    def _enclosing_function(node: chapel.AstNode) -> Optional[chapel.Function]:
         parent = node.parent_symbol()
-        while parent and not isinstance(parent, chapel.Function):
+        while parent is not None:
+            if isinstance(parent, chapel.Function):
+                return parent
             parent = parent.parent_symbol()
-        if not isinstance(parent, chapel.Function):
-            return None
-        parent_fn = parent
+        return None
+
+    def _instantiation_qualified_types(
+        self, node: chapel.AstNode, fi: FileInfo
+    ) -> List[chapel.QualifiedType]:
+        parent_fn = self._enclosing_function(node)
+        if parent_fn is None:
+            return []
 
         # Validate that the structure we're resolving is roughly what we'd expect
-        parent = parent.parent_symbol()
+        parent = parent_fn.parent_symbol()
         while parent:
             if not isinstance(parent, (chapel.Module, chapel.CompositeType)):
-                return None
+                return []
             parent = parent.parent_symbol()
 
         # * If there are no instantiations, nothing to show.
@@ -1013,12 +1044,8 @@ class ChapelLanguageServer(LanguageServer):
         #   if more instantiations are added later, the inlays will be updated to
         #   either show or not show based on whether the new instantiation
         #   matches the existing one.
-        insts = list(fi.context.instantiations(parent_fn.unique_id()))
-        if len(insts) == 0:
-            return None
-
         decl_qts = []
-        for i, _ in insts:
+        for i, _ in fi.context.instantiations(parent_fn.unique_id()):
             # If any one of the instantiations is purely provided by
             # CLS, don't show common inlays. (e.g., what if we ONLY
             # have synthetic instantiations? what if only the synthetic
@@ -1027,26 +1054,19 @@ class ChapelLanguageServer(LanguageServer):
                 ctx != () for ctx in fi.context.call_contexts(i)
             )
             if not from_real_call:
-                return None
+                return []
 
             rr = node.resolve_via(i)
             if rr is None:
-                break
+                return []
 
             qt = rr.type()
             if qt is None:
-                break
+                return []
 
             decl_qts.append(qt)
 
-        if len(decl_qts) != len(insts):
-            return None
-
-        unique_qts = set(decl_qts)
-        if len(unique_qts) != 1:
-            return None
-
-        return unique_qts.pop()
+        return decl_qts
 
     def get_call_inlays(
         self, call: chapel.FnCall, via: Optional[chapel.TypedSignature] = None
@@ -1480,27 +1500,35 @@ def run_lsp():
         if not node_and_loc:
             return None
 
+        node = node_and_loc.node
         instantiation = fi.get_inst_segment_at_position(params.position)
+        enclosing_fn = ls._enclosing_function(node)
+        if instantiation is not None and instantiation.ast() != enclosing_fn:
+            instantiation = None
+
         rr = (
-            node_and_loc.node.resolve_via(instantiation)
-            if instantiation
-            else node_and_loc.node.resolve()
+            node.resolve_via(instantiation) if instantiation else node.resolve()
         )
         qt = rr.type() if rr is not None else None
-        if instantiation is None and (
-            qt is None
-            or not isinstance(
-                qt[1], (chapel.CompositeType, chapel.ClassType, chapel.EnumType)
-            )
+        location = (
+            ls._type_definition_location(qt[1]) if qt is not None else None
+        )
+        if (
+            location is not None
+            or instantiation is not None
+            or enclosing_fn is None
         ):
-            common_qt = ls._common_instantiation_type(node_and_loc.node, fi)
-            if common_qt is not None:
-                qt = common_qt
-        if qt is None:
+            return location
+
+        ls.process_compilation_files(fi.context)
+        locations = [
+            ls._type_definition_location(type_)
+            for _, type_, _ in ls._instantiation_qualified_types(node, fi)
+        ]
+        if not locations or any(loc != locations[0] for loc in locations):
             return None
 
-        _, type_, _ = qt
-        return ls._type_definition_location(type_)
+        return locations[0]
 
     @server.feature(TEXT_DOCUMENT_DOCUMENT_SYMBOL)
     async def get_sym(ls: ChapelLanguageServer, params: DocumentSymbolParams):
@@ -1676,6 +1704,9 @@ def run_lsp():
         if not ls.use_resolver:
             return inlays
 
+        if ls.common_inlays:
+            ls.process_compilation_files(fi.context)
+
         decls = fi.def_segments.range(requested_range)
         calls = list(
             call for call, _ in chapel.each_matching(ast, chapel.core.FnCall)
@@ -1691,8 +1722,6 @@ def run_lsp():
             if instantiation is not None:
                 continue
 
-            # TODO: common inlays should be extended to params as well as types
-            #       both for types of params and values of params
             common_decl_inlays = ls.get_common_decl_inlays(decl, fi)
             existing_decl_hints = {
                 ls._inlay_hint_key(hint) for hint in decl_inlays
