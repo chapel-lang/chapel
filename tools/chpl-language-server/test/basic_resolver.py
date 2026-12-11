@@ -150,6 +150,76 @@ async def test_goto_type_def_common_type(client: LanguageClient, calls: str):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["var", "const", "param"])
+async def test_goto_type_def_common_param_type(
+    client: LanguageClient, kind: str
+):
+    file = f"""
+           enum E {{ first, second }}
+           proc foo(param x) {{
+             {kind} value = x;
+             return value;
+           }}
+           foo(E.first);
+           foo(E.second);
+           """
+
+    async with source_file(client, file) as doc:
+        for src in [
+            pos((1, 15)),
+            pos((2, len(kind) + 3)),
+            pos((2, len(kind) + 11)),
+            pos((3, 9)),
+        ]:
+            await check_goto_type_def(client, doc, src, pos((0, 5)))
+
+
+@pytest.mark.asyncio
+async def test_goto_type_def_before_code_lens(client: LanguageClient):
+    async with source_files(
+        client,
+        Lib="module Lib {\n  proc foo(x) do return x;\n}\n",
+        A='module A { use Lib; foo("str"); }\n',
+        B='module B { use Lib; foo(b"bytes"); }\n',
+    ) as doc:
+        await save_file(client, doc("A"))
+        cursor = pos((1, 11))
+        await check_goto_type_def(client, doc("Lib"), cursor, None)
+
+        await check_generic_code_lenses(client, doc("Lib"), [(pos((1, 7)), 3)])
+        await check_goto_type_def(client, doc("Lib"), cursor, None)
+
+
+@pytest.mark.asyncio
+async def test_goto_type_def_nested_in_selected_instantiation(
+    client: LanguageClient,
+):
+    file = """
+           record R {}
+           proc outer(x) {
+             proc helper() {
+               var value: R;
+               return value;
+             }
+           }
+           outer(0);
+           """
+
+    async with source_file(client, file, num_errors=None) as doc:
+        fn_pos = (1, 5)
+        lenses = await check_generic_code_lenses(
+            client, doc, [(pos(fn_pos), 2)]
+        )
+        for lens_index in [None, 1, 0]:
+            if lens_index is not None:
+                command = lenses[fn_pos][lens_index].command
+                assert command is not None
+                await execute_command(client, command)
+            for src in [pos((3, 8)), pos((4, 11))]:
+                await check_goto_type_def(client, doc, src, pos((0, 7)))
+
+
+@pytest.mark.asyncio
 async def test_goto_type_def_instantiations(client: LanguageClient):
     """
     Resolve formal, identifier, and local types in the selected instantiation.
