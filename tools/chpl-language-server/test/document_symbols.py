@@ -173,8 +173,6 @@ async def test_document_symbols_exprs(client: LanguageClient):
     This test ensures that we can round-trip well formed expressions through
     'symbol_signature'. 'symbol_signature' will auto correct spacing and remove
     inline comments, which is not tested here.
-
-    Note: const is erroneously not included in the location
     """
 
     exprs = [
@@ -204,6 +202,7 @@ async def test_document_symbols_exprs(client: LanguageClient):
         "const x = (new shared (func())()): borrowed C?;",
         "const y: 2 * int = (1, 3);",
         "const z: (int, real) = (1, 3.0);",
+        'const aa = b"hello";',
     ]
     file = "\n".join(exprs)
 
