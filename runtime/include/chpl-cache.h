@@ -50,12 +50,10 @@
 extern "C" {
 #endif
 
-// TODO: Remove reads of me entirely from the runtime side of the code.
-extern const int CHPL_CACHE_REMOTE;
-
 static inline
 void chpl_cache_warn_if_disabled(void) {
-  if (CHPL_CACHE_REMOTE && !chpl_env_rt_get_bool("CACHE_QUIET", false)) {
+  if (CHPL_RT_PRGINFO_DATA(CHPL_RT_PRGINFO_ROOT, CHPL_CACHE_REMOTE) &&
+      !chpl_env_rt_get_bool("CACHE_QUIET", false)) {
     if (CHPL_RT_USING_ASAN) {
       chpl_warning("Disabling --cache-remote due to incompatibility with "
                    "AddressSanitizer (quiet with CHPL_RT_CACHE_QUIET=true)", 0, 0);
@@ -71,8 +69,13 @@ int chpl_cache_enabled(void) {
   // The remote cache is not compatible with ASan, and it uses thread local
   // storage, so if tasks can migrate between threads we lose our ability to
   // correctly fence.
-  return CHPL_CACHE_REMOTE && !CHPL_RT_USING_ASAN &&
-         !chpl_task_canMigrateThreads();
+  return !CHPL_RT_USING_ASAN && !chpl_task_canMigrateThreads();
+}
+
+static inline
+int chpl_cache_enabled_for_runtime(void) {
+  return CHPL_RT_PRGINFO_DATA(CHPL_RT_PRGINFO_ROOT, CHPL_CACHE_REMOTE) &&
+         chpl_cache_enabled();
 }
 
 // Initialize the remote data cache layer.
@@ -88,13 +91,13 @@ void chpl_cache_fence(int acquire, int release, int32_t ln, int32_t fn);
 static inline
 void chpl_cache_acquire(int32_t ln, int32_t fn)
 {
-  if (chpl_cache_enabled()) chpl_cache_fence(1, 0, ln, fn);
+  if (chpl_cache_enabled_for_runtime()) chpl_cache_fence(1, 0, ln, fn);
 }
 // "release" barrier or fence -> complete pending PUTs
 static inline
 void chpl_cache_release(int32_t ln, int32_t fn)
 {
-  if (chpl_cache_enabled()) chpl_cache_fence(0, 1, ln, fn);
+  if (chpl_cache_enabled_for_runtime()) chpl_cache_fence(0, 1, ln, fn);
 }
 
 

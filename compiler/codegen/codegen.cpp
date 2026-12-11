@@ -409,28 +409,6 @@ genGlobalInt(const char* cname, int value, bool isHeader,
   }
 }
 
-// NOTE: The runtime still reads 'CHPL_CACHE_REMOTE' directly due to unresolved
-//       performance issues, so we cannot just mark it as hidden (it would not
-//       be in the exported symbol table and thus not visible to the dynamic
-//       linker when doing GOT lookups). Instead, mark it as 'dso_local' so
-//       that references within the program resolve directly rather than via
-//       an indirect GOT lookup, which can be hijacked by the value stored in
-//       'libchpl.so'. Nothing extra is needed for the C backend, as values
-//       are marked as 'dso_local' by default there.
-static void genChplCacheRemote(bool isHeader) {
-  const char* cname = "CHPL_CACHE_REMOTE";
-  genGlobalInt(cname, fCacheRemote, isHeader);
-
-#ifdef HAVE_LLVM
-  GenInfo* info = gGenInfo;
-  if (!info->cfile) {
-    auto globalInt = info->module->getNamedGlobal(cname);
-    INT_ASSERT(globalInt);
-    globalInt->setDSOLocal(true);
-  }
-#endif
-}
-
 void codegenGlobalInt64(const char* cname, int64_t value, bool isHeader,
                         bool isConstant) {
   GenInfo* info = gGenInfo;
@@ -1538,7 +1516,7 @@ static void genConfigGlobalsAndAbout(bool isHeader) {
   genGlobalString("CHPL_HOME", CHPL_HOME.c_str(), isHeader);
 
   genGlobalInt("CHPL_STACK_CHECKS", !fNoStackChecks, isHeader);
-  genChplCacheRemote(isHeader);
+  genGlobalInt("CHPL_CACHE_REMOTE", fCacheRemote, isHeader);
   genGlobalInt("CHPL_INTERLEAVE_MEM", fEnableMemInterleaving, isHeader);
 
   for (const auto& env: envMap) {
@@ -1548,6 +1526,29 @@ static void genConfigGlobalsAndAbout(bool isHeader) {
   }
 
   genChplProgramAbout(isHeader);
+}
+
+// Whether generated communication uses the remote cache is decided here
+// based on --cache-remote, rather than being checked at execution time.
+// When enabled, the cache is still bypassed when it cannot be used safely.
+void genCommDispatchSetup(FILE* outfile) {
+  fprintf(outfile, "#define CHPL_COMM_FN_NAME(op) chpl_gen_comm_##op\n");
+  if (fCacheRemote) {
+    fprintf(outfile,
+            "#define CALL_COMM_FUNCTION(op, args) \\\n"
+            "  do { \\\n"
+            "    if (chpl_cache_enabled()) \\\n"
+            "      chpl_cache_comm_##op args; \\\n"
+            "    else \\\n"
+            "      chpl_comm_##op args; \\\n"
+            "  } while (0)\n");
+  } else {
+    fprintf(outfile,
+            "#define CALL_COMM_FUNCTION(op, args) chpl_comm_##op args\n");
+  }
+  fprintf(outfile, "#include \"chpl-comm-compiler-macros-impl.h\"\n");
+  // Support functions for --llvm-wide-opt, which use chpl_gen_comm_*.
+  fprintf(outfile, "#include \"chpl-comm-compiler-llvm-support.h\"\n");
 }
 
 static void genFunctionTables() {
@@ -2294,6 +2295,7 @@ static void codegen_header(std::set<const char*> & cnames,
     genIncludeCommandLineHeaders(hdrfile);
 
     fprintf(hdrfile, "#include \"stdchpl.h\"\n");
+    genCommDispatchSetup(hdrfile);
 
 #ifdef HAVE_LLVM
     //include generated extern C header file

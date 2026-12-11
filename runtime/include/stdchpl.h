@@ -76,7 +76,6 @@
 #include "chpl-error.h"
 #include "chpl-prginfo-program-only-decls.h"
 
-#include "chpl-comm-compiler-macros.h"
 #include "chpl-wide-ptr-fns.h"
 #include "chpl-mem-consistency.h"
 

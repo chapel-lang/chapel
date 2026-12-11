@@ -1910,7 +1910,7 @@ void chpl_comm_init(int *argc_p, char ***argv_p) {
   // size, but the cache can read past an allocation to the end of a page
   // (safe because the kernel MR extends that far, but our tracking doesn't.)
   do_mr_extent_checks = chpl_env_rt_get_bool("COMM_UGNI_DO_MR_EXTENT_CHECKS",
-                                             !chpl_cache_enabled());
+                                             !chpl_cache_enabled_for_runtime());
   cache_max_readahead_size = chpl_getSysPageSize();
 
   //
@@ -2790,7 +2790,7 @@ mem_region_t* mreg_for_local_addr(void* addr, size_t size)
                    : (mr - &mem_regions->mregs[0] + 1)));
   }
   if (do_mr_extent_checks && mr != NULL) {
-    size_t mrLen = chpl_cache_enabled()
+    size_t mrLen = chpl_cache_enabled_for_runtime()
                    ? ALIGN_UP(mrtl_len(mr->len), cache_max_readahead_size)
                    : mrtl_len(mr->len);
     if ((uint64_t) addr + size > mr->addr + mrLen) {
@@ -2827,7 +2827,7 @@ mem_region_t* mreg_for_remote_addr(void* addr, size_t size, c_nodeid_t locale)
                    : (mr - &mem_regions_all_entries[locale]->mregs[0] + 1)));
   }
   if (do_mr_extent_checks && mr != NULL) {
-    size_t mrLen = chpl_cache_enabled()
+    size_t mrLen = chpl_cache_enabled_for_runtime()
                    ? ALIGN_UP(mrtl_len(mr->len), cache_max_readahead_size)
                    : mrtl_len(mr->len);
     if ((uint64_t) addr + size > mr->addr + mrLen) {

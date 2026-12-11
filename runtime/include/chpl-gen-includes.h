@@ -28,7 +28,6 @@
 // TODO: Check if any of these are redundant with functions in chpl-wide-ptr-fns.h.
 //
 
-#include "chpl-comm-compiler-macros.h"
 #include "chpl-locale-model.h"
 #include "chpl-prginfo.h"
 #include "chpl-tasks.h"
