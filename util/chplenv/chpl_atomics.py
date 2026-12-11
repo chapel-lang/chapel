@@ -100,18 +100,17 @@ def get(flag="target"):
         check_valid_var(
             "CHPL_ATOMICS", atomics_val, ["cstdlib", "intrinsics", "locks"]
         )
+        if atomics_val == "intrinsics":
+            msg = "Using CHPL_ATOMICS=intrinsics is a known performance issue"
+            if is_classic_intel:
+                msg += " but is required for portability with classic Intel compilers for the time being"
+            elif is_user_specified:
+                msg += ": please consider using CHPL_ATOMICS=cstdlib"
+            warning(msg)
 
     else:
         is_user_specified = False
         error("Invalid flag: '{0}'".format(flag), ValueError)
-
-    if flag == "target" and atomics_val == "intrinsics":
-        msg = "Using CHPL_ATOMICS=intrinsics is a known performance issue"
-        if is_classic_intel:
-            msg += " but is required for portability with classic Intel compilers for the time being"
-        elif is_user_specified:
-            msg += ": please consider using CHPL_ATOMICS=cstdlib"
-        warning(msg)
 
     if flag == "target" and atomics_val == "locks":
         platform_val = chpl_platform.get("target")
