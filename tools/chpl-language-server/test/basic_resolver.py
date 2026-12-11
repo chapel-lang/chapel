@@ -118,6 +118,176 @@ async def test_go_to_call_generic(client: LanguageClient):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "calls", ['bar("hello", 1);', 'bar("hello", 1); bar("world", 1.0);']
+)
+async def test_goto_type_def_common_type(client: LanguageClient, calls: str):
+    """
+    Resolve a common type on formals, locals, and uses in generic view.
+    """
+
+    file = """
+           proc bar(z, other) {
+             var value = z;
+             return value;
+           }
+           """ + calls
+
+    async with source_file(client, file) as doc:
+        for src in [
+            pos((0, 9)),
+            pos((1, 6)),
+            pos((1, 14)),
+            pos((2, 9)),
+        ]:
+            await check_goto_type_def(
+                client,
+                doc,
+                src,
+                internal_module("String"),
+                "record _string",
+            )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["var", "const", "param"])
+async def test_goto_type_def_common_param_type(
+    client: LanguageClient, kind: str
+):
+    file = f"""
+           enum E {{ first, second }}
+           proc foo(param x) {{
+             {kind} value = x;
+             return value;
+           }}
+           foo(E.first);
+           foo(E.second);
+           """
+
+    async with source_file(client, file) as doc:
+        for src in [
+            pos((1, 15)),
+            pos((2, len(kind) + 3)),
+            pos((2, len(kind) + 11)),
+            pos((3, 9)),
+        ]:
+            await check_goto_type_def(client, doc, src, pos((0, 5)))
+
+
+@pytest.mark.asyncio
+async def test_goto_type_def_before_code_lens(client: LanguageClient):
+    async with source_files(
+        client,
+        Lib="module Lib {\n  proc foo(x) do return x;\n}\n",
+        A='module A { use Lib; foo("str"); }\n',
+        B='module B { use Lib; foo(b"bytes"); }\n',
+    ) as doc:
+        await save_file(client, doc("A"))
+        cursor = pos((1, 11))
+        await check_goto_type_def(client, doc("Lib"), cursor, None)
+
+        await check_generic_code_lenses(client, doc("Lib"), [(pos((1, 7)), 3)])
+        await check_goto_type_def(client, doc("Lib"), cursor, None)
+
+
+@pytest.mark.asyncio
+async def test_goto_type_def_nested_in_selected_instantiation(
+    client: LanguageClient,
+):
+    file = """
+           record R {}
+           proc outer(x) {
+             proc helper() {
+               var value: R;
+               return value;
+             }
+           }
+           outer(0);
+           """
+
+    async with source_file(client, file, num_errors=None) as doc:
+        fn_pos = (1, 5)
+        lenses = await check_generic_code_lenses(
+            client, doc, [(pos(fn_pos), 2)]
+        )
+        for lens_index in [None, 1, 0]:
+            if lens_index is not None:
+                command = lenses[fn_pos][lens_index].command
+                assert command is not None
+                await execute_command(client, command)
+            for src in [pos((3, 8)), pos((4, 11))]:
+                await check_goto_type_def(client, doc, src, pos((0, 7)))
+
+
+@pytest.mark.asyncio
+async def test_goto_type_def_instantiations(client: LanguageClient):
+    """
+    Resolve formal, identifier, and local types in the selected instantiation.
+    """
+
+    file = """
+           proc foo(z) {
+             var value = z;
+             return value;
+           }
+           proc bar(z) {
+             return z;
+           }
+           foo("hello");
+           foo(b"hello");
+           bar("hello");
+           """
+
+    async with source_file(client, file) as doc:
+        lenses = await check_generic_code_lenses(
+            client, doc, [(pos((0, 5)), 3), (pos((4, 5)), 2)]
+        )
+        foo_positions = [
+            pos((0, 9)),
+            pos((1, 6)),
+            pos((1, 14)),
+            pos((2, 9)),
+        ]
+        bar_positions = [pos((4, 9)), pos((5, 9))]
+
+        for src in foo_positions:
+            await check_goto_type_def(client, doc, src, None)
+        for src in bar_positions:
+            await check_goto_type_def(
+                client, doc, src, internal_module("String"), "record _string"
+            )
+
+        for fn_pos, index, module, record, positions in [
+            ((0, 5), 1, "String", "_string", foo_positions),
+            ((0, 5), 2, "Bytes", "_bytes", foo_positions),
+            ((4, 5), 1, "String", "_string", bar_positions),
+            ((0, 5), 1, "String", "_string", foo_positions),
+        ]:
+            command = lenses[fn_pos][index].command
+            assert command is not None
+            await execute_command(client, command)
+            for src in positions:
+                await check_goto_type_def(
+                    client, doc, src, internal_module(module), f"record {record}"
+                )
+
+        for fn_pos, positions in [
+            ((0, 5), foo_positions),
+            ((4, 5), bar_positions),
+        ]:
+            command = lenses[fn_pos][0].command
+            assert command is not None
+            await execute_command(client, command)
+            for src in positions:
+                if fn_pos == (0, 5):
+                    await check_goto_type_def(client, doc, src, None)
+                else:
+                    await check_goto_type_def(
+                        client, doc, src, internal_module("String"), "record _string"
+                    )
+
+
+@pytest.mark.asyncio
 async def test_goto_type_def_member_field(client: LanguageClient):
     """
     Ensure that goto-type-definition works on a field accessed via implicit

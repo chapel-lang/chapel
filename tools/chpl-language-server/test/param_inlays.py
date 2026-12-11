@@ -141,6 +141,34 @@ async def test_param_and_type_inlays_in_called_function(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("second", [1, 2])
+async def test_common_param_value_and_type_inlays(
+    client_with_types: LanguageClient, second: int
+):
+    file = (
+        "proc foo(param x) {\n  param value = x;\n}\n" f"foo(1); foo({second});"
+    )
+    expected = []
+    if second == 1:
+        expected = [
+            (pos((0, 16)), "param value is 1", None),
+            (pos((1, 13)), "param value is 1", None),
+        ]
+    expected.extend(
+        [
+            (pos((0, 16)), ": int(64)", None),
+            (pos((1, 13)), ": int(64)", None),
+        ]
+    )
+    expected.sort(key=lambda hint: hint[0])
+
+    async with source_file(client_with_types, file) as doc:
+        await check_inlay_hints(
+            client_with_types, doc, rng((0, 0), endpos(file)), expected
+        )
+
+
+@pytest.mark.asyncio
 async def test_param_inlays_split_init(client: LanguageClient):
     """
     Ensure that param inlays are shown properly for split init

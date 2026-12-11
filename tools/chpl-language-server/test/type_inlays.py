@@ -538,12 +538,86 @@ async def test_type_inlay_type_variable(client: LanguageClient):
             type t = bar(int);
            """
 
-    formal_inlay = (pos((0, 15)), "int(64)")
+    formal_inlay = (pos((0, 15)), "int(64)", False)
     var_inlay = (pos((1, 6)), "int(64)")
     async with source_file(client, file) as doc:
         await check_type_inlay_hints(
             client, doc, rng((0, 0), endpos(file)), [formal_inlay, var_inlay]
         )
+
+
+@pytest.mark.asyncio
+async def test_formal_type_inlay_is_not_insertable(client: LanguageClient):
+    file = """
+            proc foo(x = 1) {}
+            foo();
+           """
+    async with source_file(client, file) as doc:
+        await check_type_inlay_hints(
+            client,
+            doc,
+            rng((0, 0), endpos(file)),
+            [(pos((0, 10)), "int(64)", False)],
+        )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["var", "const", "param"])
+async def test_common_enum_param_type_inlays(client: LanguageClient, kind: str):
+    file = f"""enum E {{ first, second }}
+proc foo(param x) {{
+  {kind} value = x;
+  return value;
+}}
+foo(E.first);
+foo(E.second);
+"""
+    async with source_file(client, file) as doc:
+        inlays = await check_type_inlay_hints(
+            client,
+            doc,
+            rng((0, 0), endpos(file)),
+            [
+                (pos((1, 16)), "E", False),
+                (pos((2, len(kind) + 8)), "E", False),
+            ],
+        )
+        for inlay in inlays:
+            assert isinstance(inlay.label, list)
+            location = inlay.label[1].location
+            assert location is not None
+            assert check_dst(doc, location, pos((0, 5)), "enum E")
+
+
+@pytest.mark.asyncio
+async def test_instantiated_formal_type_inlay_is_not_insertable(
+    client: LanguageClient,
+):
+    file = """module Main {
+  module Shapes { record R {} }
+  proc identity(x) do return x;
+  identity(new Shapes.R());
+}
+"""
+    async with source_file(client, file) as doc:
+        lenses = await check_generic_code_lenses(
+            client, doc, [(pos((2, 7)), 2)]
+        )
+        for index in [None, 1, 0]:
+            if index is not None:
+                command = lenses[(2, 7)][index].command
+                assert command is not None
+                await execute_command(client, command)
+            inlays = await check_type_inlay_hints(
+                client,
+                doc,
+                rng((0, 0), endpos(file)),
+                [(pos((2, 17)), "R", False)],
+            )
+            assert isinstance(inlays[0].label, list)
+            location = inlays[0].label[1].location
+            assert location is not None
+            assert check_dst(doc, location, pos((1, 25)), "record R")
 
 
 @pytest.mark.asyncio
@@ -564,8 +638,8 @@ async def test_common_inlays(client: LanguageClient):
            """
 
     inlays = [
-        (pos((3, 10)), "string"),
-        (pos((4, 10)), "(string, string)"),
+        (pos((3, 10)), "string", False),
+        (pos((4, 10)), "(string, string)", False),
     ]
     async with source_file(client, file) as doc:
         await check_type_inlay_hints(
@@ -590,11 +664,11 @@ async def test_common_inlays_single_instantiation(client: LanguageClient):
            """
 
     inlays = [
-        (pos((0, 10)), "int(64)"),
-        (pos((1, 7)), "int(64)"),
-        (pos((2, 7)), "(int(64), int(64))"),
-        (pos((3, 10)), "string"),
-        (pos((4, 10)), "(string, string)"),
+        (pos((0, 10)), "int(64)", False),
+        (pos((1, 7)), "int(64)", False),
+        (pos((2, 7)), "(int(64), int(64))", False),
+        (pos((3, 10)), "string", False),
+        (pos((4, 10)), "(string, string)", False),
     ]
     async with source_file(client, file) as doc:
         await check_type_inlay_hints(
@@ -650,8 +724,8 @@ async def test_common_inlays_crossfile(client: LanguageClient):
            """
 
     inlays = [
-        (pos((4, 12)), "string"),
-        (pos((5, 12)), "(string, string)"),
+        (pos((4, 12)), "string", False),
+        (pos((5, 12)), "(string, string)", False),
     ]
     async with source_files(client, A=modA, B=modB) as docs:
         await check_type_inlay_hints(
