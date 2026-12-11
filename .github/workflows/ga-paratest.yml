@@ -502,14 +502,20 @@ jobs:
           BUILD_IMAGE_OS: ${{ needs.build.outputs.image-os }}
           BUILD_IMAGE_VERSION: ${{ needs.build.outputs.image-version }}
           BUILD_BREW_LLVM: ${{ needs.build.outputs.brew-llvm }}
+          SHARD_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/job/${{ job.check_run_id }}
         run: |
           mkdir -p "$PARATEST_RESULTS_DIR"
-          touch "$PARATEST_RESULTS_DIR/job.txt"
+          echo "$SHARD_URL" > "$PARATEST_RESULTS_DIR/job.txt"
+
+          report_warning() {
+            echo "::warning::$1"
+            echo "$1" >> "$PARATEST_RESULTS_DIR/warnings.txt"
+          }
 
           if [[ "$USE_CONTAINER" != "true" ]]; then
             if [[ "${ImageOS:-}" != "$BUILD_IMAGE_OS" ||
                   "${ImageVersion:-}" != "$BUILD_IMAGE_VERSION" ]]; then
-              echo "::warning::Runner image differs from build: built with ${BUILD_IMAGE_OS:-unknown} ${BUILD_IMAGE_VERSION:-unknown}, running with ${ImageOS:-unknown} ${ImageVersion:-unknown}"
+              report_warning "Runner image differs from build: built with ${BUILD_IMAGE_OS:-unknown} ${BUILD_IMAGE_VERSION:-unknown}, running with ${ImageOS:-unknown} ${ImageVersion:-unknown}"
             elif [[ -z "$BUILD_IMAGE_OS" || -z "$BUILD_IMAGE_VERSION" ]]; then
               echo "::notice::Runner image metadata is unavailable; image versions cannot be compared"
             fi
@@ -529,7 +535,7 @@ jobs:
               brew_llvm=$(brew list --formula --versions | awk '$1 == "llvm"')
             fi
             if [[ "$brew_llvm" != "$BUILD_BREW_LLVM" ]]; then
-              echo "::warning::Homebrew LLVM differs from the build job: built with ${BUILD_BREW_LLVM}, running with ${brew_llvm:-no Homebrew llvm}"
+              report_warning "Homebrew LLVM differs from the build job: built with ${BUILD_BREW_LLVM}, running with ${brew_llvm:-no Homebrew llvm}"
             fi
           fi
 
@@ -613,6 +619,19 @@ jobs:
           pattern: paratest-${{ inputs.configuration }}-dir-results-[0-9]*
           merge-multiple: false
           path: ${{ env.PARATEST_RESULTS_DIR }}
+      - name: report shard warnings
+        run: |
+          while IFS= read -r -d '' warnings_file; do
+            shard_url=$(cat "$(dirname "$warnings_file")/job.txt")
+            {
+              echo "### Warnings from [shard]($shard_url)"
+              echo
+            } >> "$GITHUB_STEP_SUMMARY"
+            while IFS= read -r warning; do
+              echo "::warning::$warning (shard: $shard_url)"
+              echo "- $warning" >> "$GITHUB_STEP_SUMMARY"
+            done < "$warnings_file"
+          done < <(find "$PARATEST_RESULTS_DIR" -name warnings.txt -print0 | sort -z)
       - name: aggregate and report results
         env:
           BUILD_RESULT: ${{ needs.build.result }}
@@ -658,12 +677,13 @@ jobs:
           {
             echo "# Chapel paratest: $CONFIGURATION"
             echo
-            echo "| Test directory | Result | Summary |"
-            echo "| --- | --- | --- |"
+            echo "| Test directory | Result | Summary | Shard |"
+            echo "| --- | --- | --- | --- |"
           } >> "$GITHUB_STEP_SUMMARY"
 
           for status_file in "${status_files[@]}"; do
             result_dir=$(dirname "$status_file")
+            shard_url=$(cat "$(dirname "$result_dir")/job.txt")
             test_dir=$(cat "$result_dir/directory.txt")
             test_status=$(cat "$status_file")
             summary=$(grep -a '^\[Summary: #Successes' \
@@ -673,8 +693,9 @@ jobs:
             else
               result=fail
               failed_dirs=$((failed_dirs + 1))
+              echo "Failed test directory $test_dir: $shard_url"
             fi
-            echo "| $test_dir | $result | $summary |" >> "$GITHUB_STEP_SUMMARY"
+            echo "| $test_dir | $result | $summary | [shard]($shard_url) |" >> "$GITHUB_STEP_SUMMARY"
           done
 
           overall_status=0
