@@ -55,11 +55,11 @@ sub nightly_email_file{
     # sort output
     #
 
-    # status 2 means tests passed and there were some failures.
-    # that shouldn't change the format of the email, so we collapse
-    # the cases here.
+    # start_test exits with a bit field when the test system ran correctly:
+    # 2 = test failures, 4 = passing futures, 8 = passing suppressions.
+    # only accept combinations of 2, 4, 8 as a test error
     $email=1;
-    if ($status == 2) {
+    if ($status > 0 && $status == ($status & 14)) {
       $status = 0;
     }
 
