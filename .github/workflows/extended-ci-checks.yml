@@ -369,6 +369,59 @@ jobs:
             export CHPL_TARGET_CPU=native
           test-paths: test/release/examples test/library/packages/Python test/interop/python
 
+  intel-compiler-tests:
+    runs-on: ubuntu-latest
+    container:
+      image: ${{ inputs.CHAPEL_CI_IMAGE }}
+      options: --user chpl-tester
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Intel oneAPI
+        run: |
+          sudo tee /etc/apt/apt.conf.d/99-ci-network <<< "$APT_NETWORK_CONF"
+          sudo apt-get update
+          sudo apt-get install -y ca-certificates gnupg
+          sudo install -d -m 755 /etc/apt/keyrings
+          curl -fsSL https://apt.repos.intel.com/oneapi/gpgkey | \
+            sudo gpg --dearmor --yes -o /etc/apt/keyrings/oneapi-archive-keyring.gpg
+          echo "deb [signed-by=/etc/apt/keyrings/oneapi-archive-keyring.gpg] https://apt.repos.intel.com/oneapi all main" | \
+            sudo tee /etc/apt/sources.list.d/oneapi.list >/dev/null
+          sudo apt-get update
+          sudo apt-get install -y intel-oneapi-compiler-dpcpp-cpp
+      - name: set up ccache
+        uses: hendrikmuhs/ccache-action@e91f31892a1d1b8c44424b1a94c0b7f52d337168 # v1.2.26
+        with:
+          create-symlink: true
+          key: ccache-${{ github.job }}
+      - name: Compile Chapel and run example tests
+        uses: ./.github/actions/build-and-test-chapel # zizmor: ignore[self-repository] -- $/ fails to unpack this repo's dangling symlinks: actions/runner#4626
+        with:
+          setup: |
+            set +u
+            source /opt/intel/oneapi/setvars.sh --force
+            set -u
+            echo "icx and icpx versions:"
+            icx --version
+            icpx --version
+            export CHPL_HOST_COMPILER=intel
+            export CHPL_TARGET_COMPILER=intel
+
+            for role in host target; do
+              for language in cc cxx; do
+                compiler=$(./util/chplenv/chpl_compiler.py --"$language" --compiler-only --"$role")
+                version=$($compiler --version)
+                echo "CHPL_${role^^}_${language^^} is '$compiler', version $version"
+              done
+            done
+
+          test-paths: test/release/examples
+          make-targets: DEBUG=0 WARNINGS=1 OPTIMIZE=1 ASSERTS=1 all test-venv spectests
+
   llvm-version-tests:
     strategy:
       fail-fast: false

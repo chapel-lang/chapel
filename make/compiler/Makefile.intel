@@ -65,10 +65,18 @@ CXX11_STD := -std=gnu++11
 #  592 : squelch use-before-def problems -- we'll rely on valgrind to catch them
 
 COMP_CXXFLAGS = $(CXX_STD) $(CPPFLAGS) $(CXXFLAGS)
+INTEL_LLVM_COMPILER = $(strip $(findstring icx,$(CHPL_MAKE_CC) $(CHPL_MAKE_CXX)) \
+                              $(findstring icpx,$(CHPL_MAKE_CC) $(CHPL_MAKE_CXX)))
+ifeq ($(INTEL_LLVM_COMPILER),)
 COMP_CXXFLAGS_NONCHPL = -wr111,193,1418,1419,2215,2259,170 -Wno-error
 RUNTIME_CFLAGS = $(C_STD) $(CPPFLAGS) $(CFLAGS) -wr181,188
-RUNTIME_CXXFLAGS = $(CXX_STD) $(CPPFLAGS) $(CXXFLAGS)
 GEN_CFLAGS = $(C_STD) -wr592
+else
+COMP_CXXFLAGS_NONCHPL = -Wno-error
+RUNTIME_CFLAGS = $(C_STD) $(CPPFLAGS) $(CFLAGS)
+GEN_CFLAGS = $(C_STD) -Wno-uninitialized
+endif
+RUNTIME_CXXFLAGS = $(CXX_STD) $(CPPFLAGS) $(CXXFLAGS)
 # NOTE: These are only supported for Linux
 GEN_STATIC_FLAG = -static-intel -static-libgcc -static
 GEN_DYNAMIC_FLAG = -Bdynamic
@@ -125,10 +133,21 @@ IEEE_FLOAT_GEN_CFLAGS = -fp-model precise -fp-model source
 #  556  : warns about type X being assigned to entity of type Y
 #  2332 : warns about discarded const qualifier (https://github.com/chapel-lang/chapel/issues/24894)
 
+ifeq ($(INTEL_LLVM_COMPILER),)
 WARN_CXXFLAGS = -Wall -Werror -diag-disable remark -wr279,304,593,810,869,981,1572,1599 -diag-warning 1292,3924
 WARN_CFLAGS = $(WARN_CXXFLAGS)
 WARN_GEN_CFLAGS = $(WARN_CFLAGS)
 SQUASH_WARN_GEN_CFLAGS = -wr111,167,174,177,556,2332
+else
+WARN_CXXFLAGS = -Wall -Werror -Wpointer-arith -Wwrite-strings -Wno-strict-aliasing \
+                -Wmissing-declarations -Wmissing-prototypes -Wstrict-prototypes \
+                -Wmissing-braces
+WARN_CFLAGS = $(WARN_CXXFLAGS) -Wmissing-format-attribute
+WARN_GEN_CFLAGS = $(WARN_CFLAGS)
+SQUASH_WARN_GEN_CFLAGS = -Wno-unused -Wno-uninitialized \
+                         -Wno-incompatible-pointer-types \
+                         -Wno-tautological-compare
+endif
 
 #
 # Don't warn for signed pointer issues (ex. c_ptr(c_char) )
