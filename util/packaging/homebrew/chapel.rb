@@ -94,6 +94,15 @@ class Chapel < Formula
       EOS
     end
 
+    gasnet_substrates = ["udp", "smp"]
+    gasnet_cfg_options = "--disable-auto-conduit-detect --enable-udp --enable-smp"
+    # By default GASNet uses POSIX shared memory, which lives in /dev/shm.
+    # On Linux this is frequently too small (e.g. 64MB in Docker containers),
+    # which starves the GASNet segment. Use SystemV shared memory instead.
+    # macOS has no /dev/shm and very small default SystemV limits, so keep
+    # the POSIX default there.
+    gasnet_cfg_options += " --disable-pshm-posix --enable-pshm-sysv" if OS.linux?
+
     # Must be built from within CHPL_HOME to prevent build bugs.
     # https://github.com/Homebrew/legacy-homebrew/pull/35166
     cd libexec do
@@ -103,15 +112,17 @@ class Chapel < Formula
           with_env(CHPL_LIB_PIC: lib_pic, CHPL_TARGET_COMPILER: target_compiler) do
             system "make"
 
-            # gnu with GASNet requires https://github.com/chapel-lang/chapel/pull/27652
+            # gnu with GASNet requires https://github.com/chapel-lang/chapel/issues/27652
             next if target_compiler == "gnu"
 
-            with_env(
-              CHPL_COMM:               "gasnet",
-              CHPL_COMM_SUBSTRATE:     "udp",
-              CHPL_GASNET_CFG_OPTIONS: "--disable-auto-conduit-detect --enable-udp",
-            ) do
-              system "make"
+            gasnet_substrates.each do |substrate|
+              with_env(
+                CHPL_COMM:               "gasnet",
+                CHPL_COMM_SUBSTRATE:     substrate,
+                CHPL_GASNET_CFG_OPTIONS: gasnet_cfg_options,
+              ) do
+                system "make"
+              end
             end
           end
         end
@@ -185,8 +196,14 @@ class Chapel < Formula
 
   def caveats
     <<~EOS
-      By default, compiled Chapel programs will be single-locale only.
-      To compile and run multi-locale Chapel programs locally:
+      By default, compiled Chapel programs will be single-locale only. There are
+      two ways to compile and run multi-locale Chapel programs locally:
+
+      Compile your program with:
+        `chpl --comm=gasnet --comm-substrate=smp`
+      And then run it normally.
+
+      OR
 
       Compile your program with:
         `chpl --comm=gasnet --comm-substrate=udp`
@@ -211,7 +228,7 @@ class Chapel < Formula
         ["llvm", cbackend].each do |target_compiler|
           with_env(CHPL_LIB_PIC: lib_pic, CHPL_TARGET_COMPILER: target_compiler) do
             system "util/test/checkChplInstall"
-            # gnu with GASNet requires https://github.com/chapel-lang/chapel/pull/27652
+            # gnu with GASNet requires https://github.com/chapel-lang/chapel/issues/27652
             next if target_compiler == "gnu"
 
             with_env(
@@ -223,6 +240,15 @@ class Chapel < Formula
               GASNET_MASTERIP:        "127.0.0.1",
               GASNET_WORKERIP:        "127.0.0.0",
               CHPL_RT_OVERSUBSCRIBED: "yes",
+            ) do
+              system "util/test/checkChplInstall"
+            end
+            # smp co-locales each need their own core, and CI runners may only
+            # have 2 cores, so cap the number of locales
+            with_env(
+              CHPL_COMM:              "gasnet",
+              CHPL_COMM_SUBSTRATE:    "smp",
+              CHPL_CHECK_MAX_LOCALES: "2",
             ) do
               system "util/test/checkChplInstall"
             end
