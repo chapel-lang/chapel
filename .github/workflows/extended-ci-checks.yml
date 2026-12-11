@@ -387,7 +387,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ca-certificates gnupg
           sudo install -d -m 755 /etc/apt/keyrings
-          curl -fsSL https://apt.repos.intel.com/oneapi/gpgkey | \
+          curl -fsSL https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB | \
             sudo gpg --dearmor --yes -o /etc/apt/keyrings/oneapi-archive-keyring.gpg
           echo "deb [signed-by=/etc/apt/keyrings/oneapi-archive-keyring.gpg] https://apt.repos.intel.com/oneapi all main" | \
             sudo tee /etc/apt/sources.list.d/oneapi.list >/dev/null
