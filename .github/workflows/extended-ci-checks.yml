@@ -393,11 +393,6 @@ jobs:
             sudo tee /etc/apt/sources.list.d/oneapi.list >/dev/null
           sudo apt-get update
           sudo apt-get install -y intel-oneapi-compiler-dpcpp-cpp
-      - name: set up ccache
-        uses: hendrikmuhs/ccache-action@e91f31892a1d1b8c44424b1a94c0b7f52d337168 # v1.2.26
-        with:
-          create-symlink: true
-          key: ccache-${{ github.job }}
       - name: Compile Chapel and run example tests
         uses: ./.github/actions/build-and-test-chapel # zizmor: ignore[self-repository] -- $/ fails to unpack this repo's dangling symlinks: actions/runner#4626
         with:
