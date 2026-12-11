@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Signed and unsigned 16-bit min and max return wrong results on simulated AMD.
-if [[ $CHPL_GPU == amd && ${LAUNCHCMD:-} =~ ^[[:space:]]*([^[:space:]]*/)?vgpu[[:space:]]+run([[:space:]]|$) ]]; then
+# This is fixed starting with ROCm 10.
+if [[ $CHPL_GPU == amd && ${LAUNCHCMD:-} =~ ^[[:space:]]*([^[:space:]]*/)?vgpu[[:space:]]+run([[:space:]]|$) &&
+      ${CHPL_GPU_SDK_VERSION%%.*} =~ ^[0-9]+$ && ${CHPL_GPU_SDK_VERSION%%.*} -lt 10 ]]; then
   echo 1
 else
   echo 0
