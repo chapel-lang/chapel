@@ -297,10 +297,10 @@ def get_path_component(flag="host"):
 COMPILERS = [
     ("gnu", "gcc", "g++"),
     ("clang", "clang", "clang++"),
-    ("ibm", "xlc", "xlC"), # TODO: xlc is dead - current is ibm-clang
+    ("ibm", "xlc", "xlC"),  # TODO: xlc is dead - current is ibm-clang
     ("intel", "icx", "icpx"),
-    ("intel", "icc", "icpc"), # TODO: icc is dead - prefer icx
-    ("pgi", "pgcc", "pgc++"), # TODO: pgi is dead - current is nvhpc
+    ("intel", "icc", "icpc"),  # TODO: icc is dead - prefer icx
+    ("pgi", "pgcc", "pgc++"),  # TODO: pgi is dead - current is nvhpc
 ]
 
 
