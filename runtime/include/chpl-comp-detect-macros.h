@@ -32,7 +32,7 @@
 
 #if defined(_CRAYC)
 #define RT_COMP_CC RT_COMP_CRAY
-#elif defined(__INTEL_COMPILER)
+#elif defined(__INTEL_COMPILER) || defined(__INTEL_LLVM_COMPILER)
 #define RT_COMP_CC RT_COMP_INTEL
 #elif defined(__clang__)
 #define RT_COMP_CC RT_COMP_CLANG
@@ -57,7 +57,7 @@
 
 //  Version number format:
 //  - Cray  : _RELEASE_MAJOR, _RELEASE_MINOR
-//  - Intel : __INTEL_COMPILER
+//  - Intel : __INTEL_COMPILER or __INTEL_LLVM_COMPILER
 //  - Clang : < Use Feature Checking Macros Instead >
 //  - GCC   : __GNUC__, __GNUC_MINOR__, __GNUC_PATCHLEVEL__
 //  - PGI   : __PGIC__, __PGIC_MINOR__, __PGIC_PATCHLEVEL__
@@ -67,12 +67,16 @@
 #define RT_COMP_CRAY_VERSION_MINOR _RELEASE_MINOR
 
 #elif RT_COMP_CC == RT_COMP_INTEL
+#if defined(__INTEL_COMPILER)
 // Intel only has a single macro for the version and the form isn't well
 // documented. I think it's supposed to be VersionMinorPatch, but
 // patch seems to always be zero. I *think* minor is always a single
 // digit and this seems consistent with Boost's usage.
 // For example: 5.0 => 500, 13.1.3 => 1310, 15.0.2 => 1500
 #define RT_COMP_INTEL_VERSION __INTEL_COMPILER
+#else
+#define RT_COMP_INTEL_VERSION __INTEL_LLVM_COMPILER
+#endif
 
 #elif RT_COMP_CC == RT_COMP_CLANG
 // NOTE: Clang version macros are NOT provided as their version
