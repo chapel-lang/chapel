@@ -64,7 +64,7 @@ CXX11_STD := -std=gnu++11
 # Warnings squashed for generated code:
 #  592 : squelch use-before-def problems -- we'll rely on valgrind to catch them
 
-COMP_CXXFLAGS = $(CXX_STD) $(CPPFLAGS) $(CXXFLAGS)
+COMP_CXXFLAGS = $(CPPFLAGS) $(CXXFLAGS)
 INTEL_LLVM_COMPILER = $(strip $(findstring icx,$(CHPL_MAKE_CC) $(CHPL_MAKE_CXX)) \
                               $(findstring icpx,$(CHPL_MAKE_CC) $(CHPL_MAKE_CXX)))
 ifeq ($(INTEL_LLVM_COMPILER),)
