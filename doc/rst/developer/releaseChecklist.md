@@ -251,7 +251,37 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 
 ## [Date] \(DF + 5)
 - [ ] Update version number of main branch
-  <!-- placeholder -->
+  <!--
+  Update the version numbers in the code, from an official release with the
+  version of the release in progress to a pre-release state for the next
+  release.
+
+  Update the following values in `CMakeLists.txt`:
+   - `CHPL_*_VERSION`: to next version number
+   - `CHPL_PREV_*_VERSION`: to just-released version number
+   - `CHPL_OFFICIAL_RELEASE`: to `false`
+
+  Then, rebuild the project with `make`, and the script
+  `util/config/update-release-and-version-info` should update the remaining
+  files. The modified files should be
+   - `CMakeLists.txt`
+   - `doc/rst/conf.py`
+   - `man/confchpl.rst`
+   - `man/confchpldoc.rst`
+   - `test/compflags/bradc/printstuff/version.goodstart`
+   - `test/compflags/bradc/printstuff/versionhelp.sh`
+   - `test/chpldoc/compflags/combinations/versionhelp-chpldoc.sh`
+
+  PR this change. Using previous PRs as an example, a reviewer should ensure
+  that:
+   - the new release number is properly reflected
+   - 'pre-release' is uncommented
+   - the PR message includes the reference to the PR that was used to remove
+     the pre-release tags, earlier in the release process
+
+  Wait until ready to make the version button update simultaneously, then merge
+  this PR.
+  -->
     - [ ] Near simultaneously with merge, push version button update to website
       <!-- Brad -->
     - [ ] Unfreeze main
