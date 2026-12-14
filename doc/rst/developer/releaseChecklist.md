@@ -131,7 +131,23 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
     - [ ] Upload tarball to tmp online location
       <!-- Brad -->
 - [ ] Build Linux packages
-  <!-- placeholder -->
+  <!--
+  Build the release Linux packages by running the
+  [release-packages.yml](https://github.com/chapel-lang/chapel/actions/workflows/release-packages.yml)
+  GitHub Actions workflow. Run the workflow from the release branch. Specify
+  inputs as follows:
+   - chpl_version: Release version in X.Y.Z format.
+   - tarball_url_or_id: If using the tarball Artifact directly from GitHub
+     Actions, it will not be possible for this job to download it by URL, so
+     instead provide the Artifact's ID -- the numeric slug at the end of its
+     URL. For a tarball hosted at any other online location, just provide its
+     URL.
+  - package_version: 1, unless this is a re-spin of packages that had already
+    been published for this release.
+
+  Download all package Artifacts created by this workflow run, and ensure the
+  expected number of them are present.
+  -->
 - [ ] Stage Homebrew update PR
   <!-- placeholder -->
 - [ ] Stage Spack update PR
