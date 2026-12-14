@@ -177,7 +177,61 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   draft until release day.
   -->
 - [ ] Stage Spack update PR
-  <!-- placeholder -->
+  <!--
+  Similar to Homebrew, create a clearly-marked draft PR updating the copy of
+  the Chapel package in
+  [spack-packages](https://github.com/spack/spack-packages).
+
+  Generally required changes for this draft PR are:
+   - Add a new `version` entry for the new release.
+     - Will need to set custom URL while we using the temporary tarball URL.
+   - Deprecate the oldest non-deprecated version.
+     - Our policy is to keep the 2 previous release versions before the latest
+       version. Spack maintainers may remove deprecated versions at will upon
+       new Spack releases.
+     - If we run into a situation where this causes us to deprecate all
+       versions of Chapel that Arkouda can use, thus breaking the Arkouda Spack
+       package, we'll need to communicate with Arkouda devs about that and
+       figure it out.  Generally as long as the Arkouda package is up to date
+       and has accurately expressed dependencies, it's unlikely our deprecation
+       policy will leave them stranded.
+     - Check if the latest version of the Arkouda spack package will still
+       support any non-deprecated versions of Chapel after this deprecation --
+       if not, the Spack CI pipelines which attempt to concretize all the e4s
+       packages together will fail. In that case, either the Arkouda spack
+       package (and potentially Arkouda itself, if the dependency range is
+       correct) will need to be updated, or the Chapel version will need to be
+       left un-deprecated.
+   - Close off the version constraint on any patches from previous versions
+     that are not required in the new release. Generally we want as few patches
+     as possible, to keep the Spack package close to upstream.
+   - Add any required patches for the new release. Patches can either be
+     Github-generated PR patches linked to externally, or patch files included
+     alongside the package.
+   - Update the LLVM version dependency section to cover the new release. If
+     LLVM supported versions are unchanged from the previous release, extend
+     the `depends_on` entry from the previous release to include this one. If
+     it's changed, add a new entry for the latest version, and close off the
+     version constraint of the previous entry.
+   - Any other changes required to make the Spack package work or add new
+     features.  In particular, if we've made any changes to chplenv variables,
+     these may need to be reflected in the Spack package's variants.
+   - Add yourself to the package's maintainers list if you would like to be
+     notified of future changes and aren't already on it. (Can be done in a
+     separate PR.)
+
+  Due to [Spack's CI
+  process](https://github.com/spack/spack-infrastructure/blob/main/docs/deferred_pipelines.md)
+  which requires a pipeline to catch up to the commit on `develop` that your PR
+  is based off of, it can take quite a while (on the order of days) for testing
+  to run. Make sure you do not merge or rebase the PR unless actually
+  necessary, since that restarts the clock.
+
+  (TODO: fill this in in more detail)
+  Then, perform testing of the updated Spack package. Test the new latest
+  version using a variety of package variants, including across different GPU
+  hardware if possible.
+  -->
 
 ## [Date] \(DF + 4)
 - [ ] Draft release announcement blog post and social media blurb
