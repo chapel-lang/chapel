@@ -309,7 +309,13 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
     - Hit the "Save draft" button.
   -->
   - [ ] Upload Linux packages
-      <!-- placeholder -->
+    <!--
+    Upload ("attach") the Linux packages (downloaded from workflow Artifacts
+    after being built earlier) to the draft release. This may take a while
+    depending on your internet connection speed. Then hit "Save draft", and
+    reload the page and ensure all the packages you uploaded actually made it
+    on there.
+    -->
 - [ ] Stage performance graph update PR
   <!-- placeholder -->
 - [ ] Finalize release announcement blog post and social media blurb
