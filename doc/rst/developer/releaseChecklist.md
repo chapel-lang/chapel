@@ -388,7 +388,15 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   release blurb to all social media channels we have.
   -->
   - [ ] Edit GitHub release text to include link to blog post
-      <!-- placeholder -->
+    <!--
+    Edit the placeholder spot in the GitHub release's text to link to the
+    published release announcement blog post. This may just be the plain text
+    "release announcement" which can be made into a clickable link.
+
+    This is done as its own step because the release announcement blog post
+    and the GitHub release mutually link to each other, so the links have to
+    be made one at a time to avoid a temporary dead link.
+    -->
 
 # [Dates] \(RD + 1)
 - [ ] Ensure sitemap is updated
