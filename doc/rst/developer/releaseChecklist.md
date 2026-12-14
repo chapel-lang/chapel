@@ -42,7 +42,7 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   <!-- Nothing in particular to do for it, except let other developers know. -->
 - [ ] Take careful stock of nightly testing status
   <!-- placeholder -->
-- [ ] Complete any fixes needed for protability testing and package building
+- [ ] Complete any fixes needed for portability testing and package building
   <!-- placeholder -->
 - [ ] Remove pre-release numbers from the code
   <!-- placeholder -->
