@@ -41,7 +41,15 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 - [ ] Code Freeze
   <!-- Nothing in particular to do for it, except let other developers know. -->
 - [ ] Take careful stock of nightly testing status
-  <!-- placeholder -->
+  <!--
+  Review the latest GitHub Actions nightly testing results, which should be
+  posted to the ["Nightly Testing" topic on the Chapel
+  Discourse](https://chapel.discourse.group/c/notifications/nightly-testing/26).
+  Ideally there should be no failures, or any failures should be
+  sporadic/infrastructure issues that don't reflect issues with the code. In any
+  case, resolve outstanding failures, or make the decision that they are
+  acceptable to ship in the release.
+  -->
 - [ ] Complete any fixes needed for portability testing and package building
   <!-- placeholder -->
 - [ ] Remove pre-release numbers from the code
