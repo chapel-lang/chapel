@@ -317,7 +317,30 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
     on there.
     -->
 - [ ] Stage performance graph update PR
-  <!-- placeholder -->
+  <!--
+  The Chapel repository has graphs that illustrate performance by release and
+  the first PR is to help timestamp the current release. There are two files
+  that need to be modified to include the new release date and version data:
+   - util/pastPerformance/testReleasesPerformance
+     - Add an entry for the new release, using its _branch_ date for
+       `CHPL_TEST_PERF_DATE`.
+   - util/test/perf/perfgraph.js
+     - Add an entry for the new release, using the correct branch date and
+       expected release date.
+
+  The changes are minor and can be viewed post commit, but testing is always
+  good. One mechanism to verify the changes is to run the following, then take
+  a look at `localhost:8000` in your browser:
+  ```sh
+  cd $CHPL_HOME
+  start_test --performance --startdate 03/01/22 test/studies/jacobi/
+  cd test/perfdat/$(hostname)/html/
+  python3 -m http.server 8000
+  ```
+
+  Ensure there are no errors, and that the performance graphs render a vertical
+  line corresponding to the branch date of the release.
+  -->
 - [ ] Finalize release announcement blog post and social media blurb
   <!-- placeholder -->
 - [ ] Stage website updates
