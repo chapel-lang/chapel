@@ -192,29 +192,29 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
      - If we run into a situation where this causes us to deprecate all
        versions of Chapel that Arkouda can use, thus breaking the Arkouda Spack
        package, we'll need to communicate with Arkouda devs about that and
-       figure it out.  Generally as long as the Arkouda package is up to date
-       and has accurately expressed dependencies, it's unlikely our deprecation
-       policy will leave them stranded.
-     - Check if the latest version of the Arkouda spack package will still
-       support any non-deprecated versions of Chapel after this deprecation --
-       if not, the Spack CI pipelines which attempt to concretize all the e4s
-       packages together will fail. In that case, either the Arkouda spack
-       package (and potentially Arkouda itself, if the dependency range is
-       correct) will need to be updated, or the Chapel version will need to be
-       left un-deprecated.
+       figure it out. This is enforced by a Spack pre-merge CI pipeline which
+       attempts to concretize all e4s packages together. If this happens,
+       either the Arkouda spack package (and potentially Arkouda itself, if the
+       dependency range is correct) will need to be updated, or the Chapel
+       version will need to be left un-deprecated. Generally as long as the
+       Arkouda package is up to date and has accurately expressed dependencies,
+       it's unlikely our deprecation policy will leave them stranded.
    - Close off the version constraint on any patches from previous versions
      that are not required in the new release. Generally we want as few patches
      as possible, to keep the Spack package close to upstream.
    - Add any required patches for the new release. Patches can either be
-     Github-generated PR patches linked to externally, or patch files included
-     alongside the package.
+     GitHub-generated PR patches linked to externally, or patch files included
+     alongside the package; the former is preferred. See existing patches used
+     in the package for examples of each.
    - Update the LLVM version dependency section to cover the new release. If
      LLVM supported versions are unchanged from the previous release, extend
      the `depends_on` entry from the previous release to include this one. If
      it's changed, add a new entry for the latest version, and close off the
      version constraint of the previous entry.
+       - Update CUDA and ROCm supported versions to match any changes in
+         https://chapel-lang.org/docs/technotes/gpu.html#requirements .
    - Any other changes required to make the Spack package work or add new
-     features.  In particular, if we've made any changes to chplenv variables,
+     features. In particular, if we've made any changes to chplenv variables,
      these may need to be reflected in the Spack package's variants.
    - Add yourself to the package's maintainers list if you would like to be
      notified of future changes and aren't already on it. (Can be done in a
