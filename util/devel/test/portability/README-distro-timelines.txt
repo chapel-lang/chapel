@@ -89,13 +89,10 @@ x 43 EOL Dec 2026
 
 FreeBSD -- see https://www.freebsd.org/security/unsupported.html (unsupported releases)
         -- and https://www.freebsd.org/releases/ (all releases)
-        -- and https://portal.cloud.hashicorp.com/vagrant/discover/bento
-          -- these are unofficial Vagrant boxes for FreeBSD
-        -- also note https://docs.freebsd.org/en/books/handbook/virtualization/#virtualization-guest-virtualbox
-           has instructions for installing virtualbox guest additions, in
-           case that is needed
-        -- releases without Vagrant boxes are tested in GitHub Actions via
-           bsd-vm/current/freebsd-<release> and
+        -- we used to test with unofficial Vagrant boxes at
+            https://portal.cloud.hashicorp.com/vagrant/discover/bento , but they
+            stopped getting updated
+        -- now tested in GitHub Actions via bsd-vm/current/freebsd-<release> and
            https://github.com/vmactions/freebsd-vm
 x 10.2 EOL Dec 2016
 x 10.3 EOL Apr 2018
@@ -125,7 +122,6 @@ x 15.0 EOL Sep 2026
   14.5 EOL Jun 2027 (tested)
 
 OpenSuse -- see https://en.opensuse.org/Lifetime
-         -- and https://app.vagrantup.com/opensuse
 x 13.1 EOL Feb 2016 / evergreen in Nov 2016
 x 13.2 EOL Jan 2017
 x 42.1 EOL May 2017
@@ -151,7 +147,6 @@ Rocky Linux -- see https://wiki.rockylinux.org/rocky/version/
   10.x EOL May 2035
 
 Ubuntu -- see https://wiki.ubuntu.com/Releases
-       -- and https://app.vagrantup.com/ubuntu
 LTS:
 x 12.04 "Precise Pangolin"  LTS until Apr 2017, EOL Apr 2017
 x 14.04 "Trusty Tahir"      LTS until Apr 2019, EOL Apr 2024
