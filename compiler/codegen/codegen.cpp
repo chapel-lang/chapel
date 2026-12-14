@@ -1528,9 +1528,6 @@ static void genConfigGlobalsAndAbout(bool isHeader) {
   genChplProgramAbout(isHeader);
 }
 
-// Whether generated communication uses the remote cache is decided here
-// based on --cache-remote, rather than being checked at execution time.
-// When enabled, the cache is still bypassed when it cannot be used safely.
 void genCommDispatchSetup(FILE* outfile) {
   fprintf(outfile, "#define CHPL_COMM_FN_NAME(op) chpl_gen_comm_##op\n");
   if (fCacheRemote) {

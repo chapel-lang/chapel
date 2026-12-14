@@ -3234,7 +3234,6 @@ void runClang(const char* just_parse_filename) {
     clangOtherArgs.push_back("llvm/chapel_libc_wrapper.h");
 #endif
 
-    // Include the compiler-selected communication dispatch.
     {
       std::string commHeaderFilename =
         genIntermediateFilename("chpl-gen-comm-dispatch.h");

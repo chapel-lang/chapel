@@ -674,9 +674,8 @@ int32_t chpl_get_num_colocales_on_node(void);
 
 #endif // LAUNCHER
 
-// Warn if runtime uses e.g. chpl_comm_get (it should use chpl_cached_comm_get
-// from chpl-cached-comm-macros.h; chpl_gen_comm_get is only for generated
-// code). Intentional low-level communication should include
+// Warn if runtime uses e.g. chpl_comm_get (it should use chpl_cached_comm_get)
+// Intentional low-level communication should include
 // chpl-comm-no-warning-macros.h.
 #include "chpl-comm-warning-macros.h"
 
