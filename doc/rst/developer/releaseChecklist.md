@@ -59,7 +59,7 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 - [ ] Create and validate release tarball
   <!-- placeholder -->
     - [ ] Upload tarball to tmp online location
-      <!-- placeholder -->
+      <!-- Brad -->
 - [ ] Build Linux packages
   <!-- placeholder -->
 - [ ] Stage Homebrew update PR
@@ -75,7 +75,7 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 - [ ] Update version number of main branch
   <!-- placeholder -->
     - [ ] Near simultaneously with merge, push version button update to website
-      <!-- placeholder -->
+      <!-- Brad -->
     - [ ] Unfreeze main
       <!-- placeholder -->
 
@@ -89,7 +89,7 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 - [ ] Finalize release announcement blog post and social media blurb
   <!-- placeholder -->
 - [ ] Stage website updates
-  <!-- placeholder -->
+  <!-- Brad -->
 
 ## [Date] \(RD)
 - [ ] Publish GitHub release
@@ -99,7 +99,7 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 - [ ] Merge performance graph update PR
   <!-- placeholder -->
 - [ ] Update website docs for the release
-  <!-- placeholder -->
+  <!-- Brad -->
 - [ ] Post release announcement to blog and social media
   <!-- placeholder -->
   - [ ] Edit GitHub release text to include link to blog post
@@ -107,7 +107,7 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 
 # [Dates] \(RD + 1)
 - [ ] Ensure sitemap is updated
-  <!-- placeholder -->
+  <!-- Brad -->
 - [ ] Ensure CLBG codes are up to date
-  <!-- placeholder -->
+  <!-- Brad -->
 - [ ] Pat yourself on the back :)
