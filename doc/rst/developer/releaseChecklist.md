@@ -383,7 +383,10 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 - [ ] Update website docs for the release
   <!-- Brad -->
 - [ ] Post release announcement to blog and social media
-  <!-- placeholder -->
+  <!--
+  Merge the PR adding the release announcement post to the blog, and post the
+  release blurb to all social media channels we have.
+  -->
   - [ ] Edit GitHub release text to include link to blog post
       <!-- placeholder -->
 
