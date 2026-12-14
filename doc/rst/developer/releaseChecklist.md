@@ -357,7 +357,24 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   rebuilding had to be done. Hit the "Publish release" button.
   -->
 - [ ] Publish images to DockerHub
-  <!-- placeholder -->
+  <!--
+  Run the
+  [release-docker.yml](https://github.com/chapel-lang/chapel/actions/workflows/release-docker.yml)
+  GitHub Actions workflow. Run the workflow from the release branch, and
+  specify the X.Y.Z release version.
+
+  This workflow only re-tags an existing image with the release version. It
+  assumes there is already a published image built (and tagged) from the SHA of
+  the release branch, which should have occurred in a nightly run. If that did
+  not occur for any reason, it may be necessary to manually trigger a Docker
+  build (or full nightly run) at that SHA first.
+
+  Once the release workflow completes, update the description of the base
+  Chapel image on DockerHub, visible at https://hub.docker.com/r/chapel/chapel
+  . It should only be necessary to update the latest version mentioned in the
+  description text, to the just-released version. This is also a good time to
+  make other (release-independent) changes if desired.
+  -->
 - [ ] Merge performance graph update PR
   <!-- placeholder -->
 - [ ] Update website docs for the release
