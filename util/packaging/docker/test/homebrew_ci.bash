@@ -8,7 +8,7 @@ cd ${CHPL_HOME}/util/packaging/docker/test
 docker image rm --force homebrew_ci
 
 # Build image
-docker build . --load --platform linux/amd64 -t homebrew_ci
+docker build . --load -t homebrew_ci
 docker image inspect homebrew_ci
 
 # Start the container and run a script to check homebrew install inside the running container
