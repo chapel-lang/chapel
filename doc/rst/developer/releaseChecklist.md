@@ -285,7 +285,11 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
     - [ ] Near simultaneously with merge, push version button update to website
       <!-- Brad -->
     - [ ] Unfreeze main
-      <!-- placeholder -->
+      <!--
+      Once the version data is updated to reflect the next pre-release, `main`
+      can be considered unfrozen. The only task to do here is let other
+      developers know.
+      -->
 
 ## [Date] \(DF + 6)
 - [ ] Stage draft GitHub release
