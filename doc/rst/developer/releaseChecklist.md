@@ -341,8 +341,6 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   Ensure there are no errors, and that the performance graphs render a vertical
   line corresponding to the branch date of the release.
   -->
-- [ ] Finalize release announcement blog post and social media blurb
-  <!-- placeholder -->
 - [ ] Stage website updates
   <!-- Brad -->
 
