@@ -56,7 +56,33 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   that any outstanding failures it has caused are resolved.
   -->
 - [ ] Remove pre-release numbers from the code
-  <!-- placeholder -->
+  <!--
+  This step changes the sources to reflect an official release version, rather
+  than being marked as pre-release.
+
+  Set `CHPL_OFFICIAL_RELEASE` to `true` in `CMakeLists.txt`, then rebuild the
+  project with `make`. This will cause the script
+  `util/config/update-release-and-version-info` to make the necessary changes
+  across the rest of the codebase. Exactly the following files should be
+  affected:
+   - `CMakeLists.txt`
+   - `doc/rst/conf.py`
+   - `doc/rst/language/archivedSpecs.rst`
+   - `doc/rst/usingchapel/QUICKSTART.rst`
+   - `doc/rst/usingchapel/chplenv.rst`
+   - `man/confchpl.rst`
+   - `man/confchpldoc.rst`
+   - `test/compflags/bradc/printstuff/versionhelp.sh`
+   - `test/chpldoc/compflags/combinations/versionhelp-chpldoc.sh`
+
+  Once complete, the compiler and man pages should be rebuilt to verify the
+  changes are working as expected. PR the changes. A reviewer should verify the
+  version numbers are correct and the pre-release tags are properly removed.
+  This review can also be compared to previous PRs for this work.
+
+  Ideally, this PR should be merged after all code changes for the freeze are
+  in.
+  -->
 
 ## [Date] \(DF)
 - [ ] Docs Freeze
