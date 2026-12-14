@@ -3,16 +3,32 @@ Test that the linter is working properly from CLS. These tests are not meant to 
 """
 
 import sys
+from collections.abc import Mapping
+from pathlib import Path
 
-from lsprotocol.types import ClientCapabilities
-from lsprotocol.types import InitializeParams
-from lsprotocol.types import CodeActionParams, CodeActionContext
+from lsprotocol.types import (
+    ClientCapabilities,
+    CodeAction,
+    CodeActionContext,
+    CodeActionParams,
+    InitializeParams,
+    TextDocumentContentChangeEvent_Type1,
+)
+from pygls.workspace import TextDocument
 import pytest
 import pytest_lsp
 from pytest_lsp import ClientServerConfig, LanguageClient
 
-from util.utils import *
 from util.config import CLS_PATH
+from util.utils import (
+    depos,
+    endpos,
+    get_base_client,
+    rng,
+    save_file,
+    source_file,
+    strip_leading_whitespace,
+)
 
 
 @pytest_lsp.fixture(
@@ -44,32 +60,86 @@ async def test_lint_warnings(client: LanguageClient):
         pass
 
 
-@pytest.mark.asyncio
-async def test_lint_fixits(client: LanguageClient):
-    """
-    Test that fixits work properly
-    """
-    file = """
-            for i in {1..10} { i; }
-           """
-    async with source_file(client, file, None) as doc:
+async def check_fixit_actions(
+    client: LanguageClient,
+    source: str,
+    rule: str,
+    expected_sources: Mapping[str, str],
+) -> None:
+    """Check that each expected action produces the given source and clears the warning."""
+    async with source_file(client, source, None) as doc:
         await save_file(client, doc)
-        assert len(client.diagnostics[doc.uri]) == 1
-
         diagnostics = client.diagnostics[doc.uri]
+        assert [diagnostic.code for diagnostic in diagnostics] == [rule]
+
         actions = await client.text_document_code_action_async(
             CodeActionParams(
-                doc, rng((0, 0), endpos(file)), CodeActionContext(diagnostics)
+                doc, rng((0, 0), endpos(source)), CodeActionContext(diagnostics)
             )
         )
         assert actions is not None
-        # there should 2 actions, one to fixit and one to ignore. make sure that both exists
-        # TODO: check that the fixits are valid and what we expect for a given input string
-        # TODO: this should also be made into a helper function
-        assert len(actions) == 2
-        assert (
-            "Apply Fix for" in actions[0].title
-            and "Ignore" not in actions[0].title
+        assert sorted(action.title for action in actions) == sorted(
+            expected_sources
         )
-        assert "Ignore" in actions[1].title
-        # TODO: check that applying the fixits actually resolves the warning
+
+        original = strip_leading_whitespace(source)
+        for action in actions:
+            assert isinstance(action, CodeAction)
+            assert action.edit is not None
+            assert action.edit.changes is not None
+            assert set(action.edit.changes) == {doc.uri}
+
+            edited = TextDocument(doc.uri, source=original)
+            edits = action.edit.changes[doc.uri]
+            # The edit ranges all refer to the original source.
+            for edit in reversed(
+                sorted(edits, key=lambda edit: depos(edit.range.start))
+            ):
+                edited.apply_change(
+                    TextDocumentContentChangeEvent_Type1(
+                        range=edit.range, text=edit.new_text
+                    )
+                )
+            assert edited.source == expected_sources[action.title], action.title
+
+            Path(edited.path).write_text(edited.source, encoding="utf-8")
+            await save_file(client, doc)
+            assert client.diagnostics[doc.uri] == [], action.title
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "source, rule, expected_sources",
+    [
+        pytest.param(
+            "for i in {1..10} { i; }\n",
+            "SimpleDomainAsRange",
+            {
+                "Apply Fix for SimpleDomainAsRange": "for i in 1..10 { i; }\n",
+                "Apply Fix for SimpleDomainAsRange (Ignore this warning)": (
+                    '@chplcheck.ignore("SimpleDomainAsRange")\n'
+                    "for i in {1..10} { i; }\n"
+                ),
+            },
+            id="domain-as-range",
+        ),
+        pytest.param(
+            "var x = 1;\nif x > 0 then {\n  writeln(x);\n}\n",
+            "ThenKeywordAndBlock",
+            {
+                "Apply Fix for ThenKeywordAndBlock "
+                "(Remove the redundant 'then' keyword before a curly brace '{'.)": (
+                    "var x = 1;\nif x > 0 {\n  writeln(x);\n}\n"
+                ),
+            },
+            id="redundant-then",
+        ),
+    ],
+)
+async def test_lint_fixits(
+    client: LanguageClient,
+    source: str,
+    rule: str,
+    expected_sources: Mapping[str, str],
+):
+    await check_fixit_actions(client, source, rule, expected_sources)

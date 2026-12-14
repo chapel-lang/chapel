@@ -3,7 +3,6 @@ class Chapel < Formula
 
   desc "Programming language for productive parallel computing at scale"
   homepage "https://chapel-lang.org/"
-  # TODO: Try building on macOS 27 in a future release
   url "https://github.com/chapel-lang/chapel/releases/download/2.10.0/chapel-2.10.0.tar.gz"
   sha256 "55234b391e32757fbdcf78a4c9517a1f0f8075e4d73a68005fc4ac251ef6b5d4"
   license "Apache-2.0"
@@ -13,7 +12,7 @@ class Chapel < Formula
 
   bottle do
     rebuild 2
-    manifest_sha256 "e1dd36779f81397bb717f3fe72b01aed7dc5f3577908519dcb695cc1f682eb44"
+    manifest_sha256 "178fcdda7ea485bd906c636dfd6d867bb7501303d094345c76c23bee6ffa6283"
     sha256 arm64_golden_gate: "59549032631c26d35f8a64f205567cf464920d10d2d05ca2135dcc9deb12e58f"
     sha256 arm64_tahoe:       "6d7150b2167d782d5acb76bb5199635350b89214e1b3a18bee94d16a0c7c164b"
     sha256 arm64_sequoia:     "0ef4c68e02e3448cdb945a0232b564f1b69fd3cf9006283222d43e364c4570b3"
@@ -99,21 +98,23 @@ class Chapel < Formula
     # https://github.com/Homebrew/legacy-homebrew/pull/35166
     cd libexec do
       system "./util/printchplenv", "--all"
-      system "make"
-      with_env(CHPL_TARGET_COMPILER: cbackend) do
-        system "make"
-      end
-      with_env(
-        CHPL_COMM:               "gasnet",
-        CHPL_COMM_SUBSTRATE:     "udp",
-        CHPL_GASNET_CFG_OPTIONS: "--disable-auto-conduit-detect --enable-udp",
-      ) do
-        system "make"
-        # C backend requires https://github.com/chapel-lang/chapel/pull/27652
-        # to be resolved
-        # with_env(CHPL_TARGET_COMPILER: cbackend) do
-        #   system "make"
-        # end
+      ["none", "pic"].each do |lib_pic|
+        ["llvm", cbackend].each do |target_compiler|
+          with_env(CHPL_LIB_PIC: lib_pic, CHPL_TARGET_COMPILER: target_compiler) do
+            system "make"
+
+            # gnu with GASNet requires https://github.com/chapel-lang/chapel/pull/27652
+            next if target_compiler == "gnu"
+
+            with_env(
+              CHPL_COMM:               "gasnet",
+              CHPL_COMM_SUBSTRATE:     "udp",
+              CHPL_GASNET_CFG_OPTIONS: "--disable-auto-conduit-detect --enable-udp",
+            ) do
+              system "make"
+            end
+          end
+        end
       end
       with_env(CHPL_LOCALE_MODEL: "gpu", CHPL_GPU: "cpu") do
         system "make"
@@ -129,6 +130,9 @@ class Chapel < Formula
       system "make", "cleanall"
 
       rm_r("third-party/llvm/llvm-src/")
+      rm_r("third-party/llvm/cmake")
+      rm_r("third-party/llvm/libc")
+      rm_r("third-party/llvm/third-party")
       rm_r("third-party/gasnet/gasnet-src/")
       rm_r("third-party/libfabric/libfabric-src/")
       rm_r("third-party/libunwind/libunwind-src/")
@@ -203,31 +207,32 @@ class Chapel < Formula
     ENV["CHPL_START_TEST_ARGS"] = "--test-root #{testpath}"
 
     cd libexec do
-      system "util/test/checkChplInstall"
-      system "util/test/checkChplDoc"
-      with_env(CHPL_TARGET_COMPILER: cbackend) do
-        system "util/test/checkChplInstall"
-      end
-      with_env(CHPL_COMM: "gasnet", CHPL_COMM_SUBSTRATE: "udp") do
-        with_env(
-          GASNET_SPAWNFN:         "L",
-          GASNET_ROUTE_OUTPUT:    "0",
-          GASNET_QUIET:           "Y",
-          GASNET_MASTERIP:        "127.0.0.1",
-          GASNET_WORKERIP:        "127.0.0.0",
-          CHPL_RT_OVERSUBSCRIBED: "yes",
-        ) do
-          system "util/test/checkChplInstall"
-          # C backend requires https://github.com/chapel-lang/chapel/pull/27652
-          # to be resolved
-          # with_env(CHPL_TARGET_COMPILER: cbackend) do
-          #   system "util/test/checkChplInstall"
-          # end
+      ["none", "pic"].each do |lib_pic|
+        ["llvm", cbackend].each do |target_compiler|
+          with_env(CHPL_LIB_PIC: lib_pic, CHPL_TARGET_COMPILER: target_compiler) do
+            system "util/test/checkChplInstall"
+            # gnu with GASNet requires https://github.com/chapel-lang/chapel/pull/27652
+            next if target_compiler == "gnu"
+
+            with_env(
+              CHPL_COMM:              "gasnet",
+              CHPL_COMM_SUBSTRATE:    "udp",
+              GASNET_SPAWNFN:         "L",
+              GASNET_ROUTE_OUTPUT:    "0",
+              GASNET_QUIET:           "Y",
+              GASNET_MASTERIP:        "127.0.0.1",
+              GASNET_WORKERIP:        "127.0.0.0",
+              CHPL_RT_OVERSUBSCRIBED: "yes",
+            ) do
+              system "util/test/checkChplInstall"
+            end
+          end
         end
       end
       with_env(CHPL_LOCALE_MODEL: "gpu", CHPL_GPU: "cpu") do
         system "util/test/checkChplInstall"
       end
+      system "util/test/checkChplDoc"
     end
     system bin/"chpl", "--print-passes", "--print-commands", libexec/"examples/hello.chpl"
     system bin/"chpl", "--target-compiler", cbackend, "--print-passes",

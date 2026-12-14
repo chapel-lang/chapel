@@ -1,4 +1,13 @@
+import os
+import sys
 import unittest
+
+util_dir = os.environ.get("CHPL_TEST_UTIL_DIR") or os.path.join(
+    os.environ["CHPL_HOME"], "util"
+)
+sys.path.insert(0, os.path.join(util_dir, "test"))
+sys.path.insert(0, os.path.join(util_dir, "chplenv"))
+import chpl_unittest as cu
 
 from utils import is_ver_in_range
 
@@ -44,3 +53,7 @@ class UtilsTests(unittest.TestCase):
                 # Versions too high
                 for ver in ["4.5", "4.5.0", "4.5.9", "4.6", "5", "5.0"]:
                     self.assertFalse(is_ver_in_range(ver, min_ver, max_ver))
+
+
+if __name__ == "__main__":
+    cu.main()

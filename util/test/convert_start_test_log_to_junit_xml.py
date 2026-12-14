@@ -38,6 +38,9 @@ SKIP_MARKERS = (
 
 SUBTEST_STARTS = ("[Starting subtest - ", "[Error running sub_test")
 SUBTEST_ENDS = ("[Finished subtest ", "[Error running sub_test")
+PASSING_RESULT = re.compile(
+    r"^(Future|Suppress) \((.*)\) \[Success\b.*$", re.MULTILINE
+)
 
 
 def main():
@@ -120,6 +123,16 @@ def _parse_start_test_log(start_test_log):
         )
     )
 
+    # Passing futures/suppressions are not failures in performance or
+    # compile-only runs
+    report_passing = not any(
+        line.startswith(("[performance tests: ON]", "[compile only: ON]"))
+        for line in start_test_lines
+    )
+
+    def get_passing(lines):
+        return _get_passing_results(lines) if report_passing else []
+
     # In order to catch all test results we can despite sub_test failures,
     # the code below deliberately accepts empty or non-empty "Error running sub_test"
     # blocks. But they are reported again in the summary. To avoid duplicates,
@@ -166,8 +179,16 @@ def _parse_start_test_log(start_test_log):
             )
 
             test_skipped = False
-            if test_end_skip != -1 and (
-                test_end == -1 or test_end_skip < test_end
+            if (
+                test_end_skip != -1
+                and (test_end == -1 or test_end_skip < test_end)
+                and not any(
+                    line.lower().startswith("[error")
+                    for line in sub_test_lines[test_start_skip:test_end_skip]
+                )
+                and not get_passing(
+                    sub_test_lines[test_start_skip:test_end_skip]
+                )
             ):
                 test_start, test_end = test_start_skip, test_end_skip
                 test_skipped = True
@@ -210,12 +231,12 @@ def _parse_start_test_log(start_test_log):
 
             # Extract test name from "[test: <path to .chpl file>]" line.
             classname, test_name = _get_test_name(test_case_lines)
-            if test_skipped:
+            if test_skipped and not get_passing(test_case_lines):
                 test_time = 0.0
                 error = None
             else:
                 test_time = _get_test_time(test_case_lines)
-                error = _get_test_error(test_case_lines)
+                error = _get_test_error(test_case_lines, report_passing)
             test_content = "".join(test_case_lines)
 
             test_case = {
@@ -223,7 +244,7 @@ def _parse_start_test_log(start_test_log):
                 "classname": classname,
                 "time": test_time,
                 "error": error,
-                "skipped": test_skipped,
+                "skipped": test_skipped and error is None,
                 "system-out": test_content,
             }
 
@@ -393,15 +414,17 @@ def _get_test_time(test_case_lines):
     return max(float(time), 0.0)
 
 
-def _get_test_error(test_case_lines):
-    """Find errors and warnings. If any exist, return error dict with message and
-    content. If no errors or warnings, return None.
+def _get_test_error(test_case_lines, report_passing=True):
+    """Find errors, warnings, and passing future/suppression results.
 
     :type test_case_lines: list
     :arg test_case_lines: lines for a single test case from start_test logfile
 
+    :type report_passing: bool
+    :arg report_passing: whether passing futures/suppressions are errors
+
     :rtype: dict
-    :returns: error dict with 'message' and 'content' keys, None if no errors
+    :returns: error dict with 'message' and 'content' keys, or None
     """
     error_pattern = re.compile(r"^\[Error.*$", re.IGNORECASE | re.MULTILINE)
     warn_pattern = re.compile(r"^\[Warning.*$", re.IGNORECASE | re.MULTILINE)
@@ -409,23 +432,44 @@ def _get_test_error(test_case_lines):
     whole_test = "".join(test_case_lines)
     errors = error_pattern.findall(whole_test)
     warnings = warn_pattern.findall(whole_test)
+    passing_results = (
+        _get_passing_results(test_case_lines) if report_passing else []
+    )
 
-    # No errors or warnings!
-    if not (errors or warnings):
+    # No errors, warnings, or passing future/suppression results.
+    if not (errors or warnings or passing_results):
         return None
 
-    # Use the first error or warning line as the message. The full test output
-    # will be included in system-out.
+    # Prefer actual errors, then unexpected passes, then warnings.
     if errors:
         message = errors[0].strip().strip("[]")
+    elif passing_results:
+        kind = passing_results[0][0]
+        kind_str = "future" if kind.lower() == "future" else "suppression"
+        reason = passing_results[0][1]
+        reason_prefix = ": " if reason else ""
+        message = "Unexpected passing {0}{1}{2}".format(
+            kind_str, reason_prefix, reason
+        )
     else:
         message = warnings[0].strip().strip("[]")
-    content = "\n".join(errors) + "\n".join(warnings)
+    content = "\n".join(
+        errors + [line for _, _, line in passing_results] + warnings
+    )
 
     return {
         "message": message,
         "content": content,
     }
+
+
+def _get_passing_results(test_case_lines):
+    """Return passing future and suppression result lines and their types."""
+    whole_test = "".join(test_case_lines)
+    return [
+        (match.group(1), match.group(2), match.group(0))
+        for match in PASSING_RESULT.finditer(whole_test)
+    ]
 
 
 def _clean_xml(xml_string):

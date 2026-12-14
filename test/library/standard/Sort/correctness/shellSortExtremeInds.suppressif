@@ -1,3 +1,9 @@
+#!/usr/bin/env bash
 # indexing arrays at the extreme rely on integer wraparound to work
-# its UB but hasn't broken yet so is probably fine
-CHPL_SANITIZE_EXE==undefined
+# its UB but hasn't broken yet so is probably fine. GCC's UBSan does not
+# flag it, so only suppress when not using GCC.
+if [[ $CHPL_SANITIZE_EXE == undefined && $CHPL_TARGET_COMPILER != gnu ]]; then
+  echo 1
+else
+  echo 0
+fi

@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# leaks Python references with Python 3.14.x in memleaks testing
+exec "$(dirname "$0")/leaksWithPython314.sh"

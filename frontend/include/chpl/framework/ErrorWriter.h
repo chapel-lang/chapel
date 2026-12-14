@@ -19,6 +19,7 @@
 #ifndef CHPL_FRAMEWORK_ERRORWRITER_H
 #define CHPL_FRAMEWORK_ERRORWRITER_H
 
+#include <initializer_list>
 #include <ostream>
 
 #include "chpl/framework/ErrorBase.h"
@@ -358,12 +359,14 @@ class ErrorWriterBase {
    */
   template <typename LocHighlight = const uast::AstNode*, typename LocPlace>
   void code(const LocPlace& place,
-            const std::vector<LocHighlight>& toHighlight = {}) {
-    std::vector<Location> ids(toHighlight.size());
-    std::transform(toHighlight.cbegin(), toHighlight.cend(), ids.begin(), [&](auto node) {
-      return errordetail::locate(context_, node);
-    });
-    writeCode(errordetail::locate(context_, place), ids);
+            std::initializer_list<LocHighlight> toHighlight = {}) {
+    codeWithHighlights(place, toHighlight);
+  }
+
+  template <typename LocHighlight, typename LocPlace>
+  void code(const LocPlace& place,
+            const std::vector<LocHighlight>& toHighlight) {
+    codeWithHighlights(place, toHighlight);
   }
 
   /**
@@ -386,6 +389,15 @@ class ErrorWriterBase {
   template <typename LocPlace>
   void codeForLocation(const LocPlace& place) {
     code<LocPlace>(justOneLine(place));
+  }
+
+ private:
+  template <typename LocPlace, typename Highlights>
+  void codeWithHighlights(const LocPlace& place, const Highlights& toHighlight) {
+    std::vector<Location> ids(toHighlight.size());
+    std::transform(toHighlight.begin(), toHighlight.end(), ids.begin(),
+                   [&](auto node) { return errordetail::locate(context_, node); });
+    writeCode(errordetail::locate(context_, place), ids);
   }
 };
 

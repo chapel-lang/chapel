@@ -57,7 +57,7 @@ llvm::AllocaInst* makeAlloca(llvm::Type* type,
 
   if( insertBefore->getParent() == entryBlock ) {
     // Add before specific instruction in entry block.
-  } else if(llvm::Instruction *i = func->getEntryBlock().getTerminator()) {
+  } else if(llvm::Instruction *i = getTerminator(func->getEntryBlock())) {
     // Add before terminator in entry block.
     insertBefore = i;
   } else {
@@ -108,14 +108,14 @@ llvm::AllocaInst* createAllocaInFunctionEntry(llvm::IRBuilder<>* irBuilder,
   // It's important to alloca at the front of the function in order
   // to avoid having an alloca in a loop which is a good way to achieve
   // stack overflow.
-  llvm::Function *func = irBuilder->GetInsertBlock()->getParent();
+  llvm::Function* func = irBuilder->GetInsertBlock()->getParent();
   llvm::BasicBlock* entryBlock = &func->getEntryBlock();
 
   llvm::DebugLoc currentDebugLocation;
   if (debugInfo)
     currentDebugLocation = irBuilder->getCurrentDebugLocation();
 
-  if (llvm::Instruction *i = entryBlock->getTerminator()) {
+  if (llvm::Instruction* i = getTerminator(*entryBlock)) {
     irBuilder->SetInsertPoint(entryBlock, i->getIterator());
   } else {
     irBuilder->SetInsertPoint(entryBlock);
@@ -855,5 +855,21 @@ void insertBasicBlockAtEnd(llvm::Function* func, llvm::BasicBlock* bb) {
   func->getBasicBlockList().push_back(bb);
 #endif
 }
+
+llvm::Instruction* getTerminator(llvm::BasicBlock& bb) {
+#if HAVE_LLVM_VER >= 230
+  return bb.getTerminatorOrNull();
+#else
+  return bb.getTerminator();
+#endif
+}
+const llvm::Instruction* getTerminator(const llvm::BasicBlock& bb) {
+#if HAVE_LLVM_VER >= 230
+  return bb.getTerminatorOrNull();
+#else
+  return bb.getTerminator();
+#endif
+}
+
 
 #endif

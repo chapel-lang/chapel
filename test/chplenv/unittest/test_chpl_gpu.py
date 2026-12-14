@@ -1,6 +1,15 @@
 import unittest
 from contextlib import ExitStack
 from unittest.mock import patch
+import os
+import sys
+
+util_dir = os.environ.get("CHPL_TEST_UTIL_DIR") or os.path.join(
+    os.environ["CHPL_HOME"], "util"
+)
+sys.path.insert(0, os.path.join(util_dir, "test"))
+sys.path.insert(0, os.path.join(util_dir, "chplenv"))
+import chpl_unittest as cu
 
 import chpl_gpu
 
@@ -240,4 +249,4 @@ class RocmVersionTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    cu.main()

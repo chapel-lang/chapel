@@ -251,7 +251,7 @@ sub feed_nodes {
               # remove synch file before forking work to worker
               unless (-e $synchfile) {
                   printf ("Error: synch file '$synchfile' missing\n");
-                  exit (7);
+                  exit (17);
               }
               unlink $synchfile;
 
@@ -324,7 +324,7 @@ sub feed_nodes {
               $synchfile = "$synchdir/$node.$readyid";
               unless (-e $synchfile) {
                   printf ("Error: synch file '$synchfile' missing\n");
-                  exit (7);
+                  exit (17);
               }
               unlink $synchfile;
           }
@@ -561,7 +561,7 @@ sub main {
                 $compopts = "$compopts $ARGV[0]";
             } else {
                 print "missing -compopts arg\n";
-                exit (8);
+                exit (18);
             }
         } elsif (/^-execopts$/) {
             shift @ARGV;
@@ -569,7 +569,7 @@ sub main {
                 $execopts = "$execopts $ARGV[0]";
             } else {
                 print "missing -execopts arg\n";
-                exit (8);
+                exit (18);
             }
         } elsif (/^-env$/) {
             shift @ARGV;
@@ -577,7 +577,7 @@ sub main {
                 $extra_env = "$extra_env $ARGV[0]";
             } else {
                 print "missing -env arg\n";
-                exit (8);
+                exit (18);
             }
         } elsif (/^-filedist$/) {
             $filedist = 1;
@@ -587,7 +587,7 @@ sub main {
                 $dirfile = $ARGV[0];
             } else {
                 print "missing -dirfile arg\n";
-                exit (8);
+                exit (18);
             }
         } elsif (/^-dirs$/) {
             shift @ARGV;
@@ -595,7 +595,7 @@ sub main {
                 $dirs = trim("$dirs $ARGV[0]");
             } else {
                 print "missing -dirs arg\n";
-                exit (8);
+                exit (18);
             }
          # "undocumented" option, only meant to be used by other scripts
         } elsif (/^-futures-mode$/) {
@@ -604,7 +604,7 @@ sub main {
                 $futures_mode = $ARGV[0];
             } else {
                 print "missing -futures-mode arg\n";
-                exit (8);
+                exit (18);
             }
         } elsif (/^-futures-only$/) {
             $futures_mode = 2;
@@ -618,7 +618,7 @@ sub main {
                 $fin_logfile = $ARGV[0];
             } else {
                 print "missing -logfile arg\n";
-                exit (8);
+                exit (18);
             }
         } elsif (/^-nodefile$/) {
             shift @ARGV;
@@ -626,7 +626,7 @@ sub main {
                 $nodefile = $ARGV[0];
             } else {
                 print "missing -nodefile arg\n";
-                exit (8);
+                exit (18);
             }
         } elsif (/^-nodepara$/) {
             shift @ARGV;
@@ -634,7 +634,7 @@ sub main {
                 $node_para = $ARGV[0];
             } else {
                 print "missing -nodepara arg\n";
-                exit(8);
+                exit(18);
             }
         } elsif (/^-timeout$/) {
             shift @ARGV;
@@ -642,7 +642,7 @@ sub main {
                 $timeout = $ARGV[0];
             } else {
                 print "missing -timeout arg\n";
-                exit(8);
+                exit(18);
             }
         } elsif (/^-memleaks$/) {
             $memleaksflag = 1;
@@ -653,7 +653,7 @@ sub main {
                 $memleakslog = 1;
             } else {
                 print "missing -memleakslog arg\n";
-                exit (8);
+                exit (18);
             }
         } elsif (/^-multilocale-only$/) {
             $comm = `$ENV{CHPL_HOME}/util/chplenv/chpl_comm.py`; chomp $comm;
@@ -679,7 +679,7 @@ sub main {
                 $junit_xml = 1;
             } else {
                 print "missing -junit-xml-file arg\n";
-                exit (8);
+                exit (18);
             }
         } elsif (/^-junit-remove-prefix$/) {
             shift @ARGV;
@@ -687,16 +687,16 @@ sub main {
                 $junit_remove_prefix = $ARGV[0];
             } else {
                 print "missing -junit-remove-prefix arg\n";
-                exit (8);
+                exit (18);
             }
         } elsif (/^-comp-only$/) {
           $componly = 1;
         } elsif (/^-help$|^-h$/) {
             print_help;
-            exit (9);
+            exit (19);
         } else {
             print "unknown arg $_\n";
-            exit (9);
+            exit (19);
         }
         shift @ARGV;
     }

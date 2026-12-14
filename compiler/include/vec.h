@@ -450,6 +450,8 @@ Vec<C,S>::append(const std::vector<C> &v) {
 
 template <class C, int S> inline void
 Vec<C,S>::addx() {
+  if (n < 0)
+    CHPL_UNREACHABLE();
   if (!n) {
     v = e;
     return;

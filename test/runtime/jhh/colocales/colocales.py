@@ -7,23 +7,17 @@ The -v flag prints verbose output, the -f flag will cause testing to stop when
 the first test fails.
 """
 
-import unittest
-import subprocess
 import os
 import sys
-import time
-import shutil
-
-if not 'CHPL_HOME' in os.environ:
-    print('CHPL_HOME is not set')
-    sys.exit(1)
-
-import sub_test
-import printchplenv
-
-
-verbose = False
-skipReason = None
+sys.path.insert(
+    0,
+    os.path.join(
+        os.environ.get("CHPL_TEST_UTIL_DIR")
+        or os.path.join(os.environ["CHPL_HOME"], "util"),
+        "test",
+    ),
+)
+import chpl_unittest as cu
 
 class Socket(object):
     def __init__(self, config, index, totalCores):
@@ -38,64 +32,29 @@ class Socket(object):
             self.threads.sort()
 
 
-def runCmd(cmd, env=None, check=True):
-    if type(cmd) is str:
-        cmd = cmd.split()
-    if env is None:
-        proc = subprocess.run(cmd, text=True, check=check,
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    else:
-        # Make sure environment variables are strings, otherwise you get
-        # an exception deep in the callstack.
-        for (key, value) in env.items():
-            if type(value) != str:
-                raise Exception('Environment variable "%s" is not a string.' %
-                                key)
-        proc = subprocess.run(cmd, text=True, check=check, env=env,
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    return proc.stdout
-
-def skipif():
-    global skipReason
-    global launcher, comm
-
-    # Get the Chapel configuration
-    printchplenv.compute_all_values()
-    # strip the padding printchplenv puts on some of the keys
-    env = {k.strip():v for k,v in printchplenv.ENV_VALS.items()}
-
-    # Verify Chapel configuration
-
-    # Tests requires hwloc
-    if env.get('CHPL_HWLOC', 'none') == 'none':
-        skipReason = "CHPL_HWLOC == none"
-        return
-
-    # Don't test in multi-locale configurations
-    if env.get('CHPL_COMM', 'none') != 'none':
-        skipReason = "CHPL_COMM != none"
-        return
+def setUpModule():
+    cu.skip_unless_chplenv(CHPL_COMM=["none"])
+    context = cu.ctx
+    assert context is not None
+    cu.skip_if(
+        context.chplenv.get("CHPL_HWLOC", "none") == "none",
+        "CHPL_HWLOC == none",
+    )
+    cu.make("clean")
+    cu.make()
 
 def stringify(lst):
     return " ".join([str(i) for i in lst])
 
-class TestFramework(unittest.TestCase):
+class TestFramework(cu.ChapelTestCase):
     """
     This class defines utility functions and the test cases (which start
     with 'test_'). The tests in this class are not run directly, but
     instead are run from subclasses that use different machine
     topologies.
     """
-    def setUp(self):
-        if skipReason is not None:
-            self.skipTest(skipReason)
-        self.env = os.environ.copy()
-
-    def runCmd(self, cmd, env=None):
-        if env is None:
-            env = self.env
-        output = runCmd(cmd, env=env, check=False)
-        return output
+    def run_cmd(self, cmd, check=False):
+        return super().run_cmd(cmd, check=check)
 
     # Returns a list of cores in the specified partition
     def getCores(self,  index, numPartitions):
@@ -135,7 +94,7 @@ class TestFramework(unittest.TestCase):
         Locale in socket should use cores and threads in that socket and
         the closest NIC, no matter which NIC is suggested.
         """
-        output = self.runCmd("./colocales -r %d -n %d -N %s" %
+        output = self.run_cmd("./colocales -r %d -n %d -N %s" %
                          (socket, len(self.sockets), nic))
         cpus = stringify(self.sockets[socket].cores)
         self.assertIn("Physical CPUs: %s\n" % cpus, output)
@@ -154,7 +113,7 @@ class TestFramework(unittest.TestCase):
         the closest NIC, no matter which NIC is suggested.
         """
         numas = self.numas * len(self.sockets)
-        output = self.runCmd("./colocales -r %d -n %d -N %s" %
+        output = self.run_cmd("./colocales -r %d -n %d -N %s" %
                          (numa, numas, nic))
         cpus = stringify(self.getNumaCores(numa))
         self.assertIn("Physical CPUs: %s\n" % cpus, output)
@@ -169,7 +128,7 @@ class TestFramework(unittest.TestCase):
         the closest NIC, no matter which NIC is suggested.
         """
         caches = self.caches * len(self.sockets)
-        output = self.runCmd("./colocales -r %d -n %d -N %s" %
+        output = self.run_cmd("./colocales -r %d -n %d -N %s" %
                          (cache, caches, nic))
         cpus = stringify(self.getCacheCores(cache))
         self.assertIn("Physical CPUs: %s\n" % cpus, output)
@@ -183,7 +142,7 @@ class TestFramework(unittest.TestCase):
         the closest NIC, no matter which NIC is suggested.
         """
         numCores = len(self.cores)
-        output = self.runCmd("./colocales -r %d -n %d -N %s" %
+        output = self.run_cmd("./colocales -r %d -n %d -N %s" %
                          (core, numCores, nic))
         cpus = stringify(self.getCores(core, numCores))
         self.assertIn("Physical CPUs: %s\n" % cpus, output)
@@ -203,10 +162,10 @@ class TestCases(object):
             the suggested NIC.
             """
             if len(self.nics) > 0:
-                output = self.runCmd("./colocales -N %s" % self.nics[0])
+                output = self.run_cmd("./colocales -N %s" % self.nics[0])
                 self.assertIn("NIC: " + self.nics[0], output)
             else:
-                output = self.runCmd("./colocales")
+                output = self.run_cmd("./colocales")
             cpus = stringify(self.cores)
             self.assertIn("Physical CPUs: %s\n" % cpus, output)
             cpus = stringify(self.threads)
@@ -219,7 +178,7 @@ class TestCases(object):
             """
             if (len(self.nics) < 2):
                 self.skipTest("fewer than two NICs")
-            output = self.runCmd("./colocales -N %s" % self.nics[1])
+            output = self.run_cmd("./colocales -N %s" % self.nics[1])
             self.assertIn("NIC: " + self.nics[1], output)
 
         def test_02_suggest_nic_in_socket(self):
@@ -316,7 +275,7 @@ class Ex2Tests(TestCases.TestCase):
         """
         for i in range(0, 16):
             with self.subTest(i=i):
-                output = self.runCmd("./colocales -r %d -n %d -N %s" %
+                output = self.run_cmd("./colocales -r %d -n %d -N %s" %
                                      (i, 16, self.nics[0]))
                 cpus = stringify([i*8+j for j in range(0, 8)])
                 self.assertIn("Physical CPUs: %s\n" % cpus, output)
@@ -325,7 +284,7 @@ class Ex2Tests(TestCases.TestCase):
         """
         Must have at least one core per locale
         """
-        output = self.runCmd("./colocales -r 0 -n 129")
+        output = self.run_cmd("./colocales -r 0 -n 129")
         self.assertIn("error: Cannot run 129 co-locales on 128 cores.\n",
                       output)
 
@@ -333,7 +292,7 @@ class Ex2Tests(TestCases.TestCase):
         """
         Warn about unused cores
         """
-        output = self.runCmd("./colocales -r 0 -n 17")
+        output = self.run_cmd("./colocales -r 0 -n 17")
         self.assertIn("warning: 9 cores are unused\n", output)
 
     def test_13_remainder_node(self):
@@ -343,7 +302,7 @@ class Ex2Tests(TestCases.TestCase):
         """
         for i in range(0, 3):
             with self.subTest(i=i):
-                output = self.runCmd("./colocales -r %d -n %d -a 3 -N %s" %
+                output = self.run_cmd("./colocales -r %d -n %d -a 3 -N %s" %
                                      (i, 16, self.nics[0]))
                 cpus = stringify([i*8+j for j in range(0, 8)])
                 self.assertIn("Physical CPUs: %s\n" % cpus, output)
@@ -354,7 +313,7 @@ class Ex2Tests(TestCases.TestCase):
         """
         for i in range(0, 4):
             with self.subTest(i=i):
-                output = self.runCmd("./colocales -r %d -a 4 -N %s" %
+                output = self.run_cmd("./colocales -r %d -a 4 -N %s" %
                                      (i, self.nics[0]))
                 cpus = stringify(self.cores)
                 self.assertIn("Physical CPUs: %s\n" % cpus, output)
@@ -398,7 +357,7 @@ class Ex3Tests(TestCases.TestCase):
         """
         Single locale gets all the GPUs
         """
-        output = self.runCmd("./colocales -r 0 -n 1")
+        output = self.run_cmd("./colocales -r 0 -n 1")
         self.assertIn("GPUS: " + ' '.join(self.gpus), output)
 
     def test_11_two_colocales(self):
@@ -407,7 +366,7 @@ class Ex3Tests(TestCases.TestCase):
         """
         for i in range(0, 2):
             with self.subTest(i=i):
-                output = self.runCmd("./colocales -r %d -n 2" % i)
+                output = self.run_cmd("./colocales -r %d -n 2" % i)
                 x = i * 2
                 self.assertIn("GPUS: " + ' '.join(self.gpus[x:x+1]), output)
 
@@ -417,7 +376,7 @@ class Ex3Tests(TestCases.TestCase):
         """
         for i in range(0, 4):
             with self.subTest(i=i):
-                output = self.runCmd("./colocales -r %d -n 4" % i)
+                output = self.run_cmd("./colocales -r %d -n 4" % i)
                 self.assertIn("GPUS: " + self.gpus[i], output)
 
     def test_13_oversubscribed(self):
@@ -426,7 +385,7 @@ class Ex3Tests(TestCases.TestCase):
         """
         for i in range(0, 4):
             with self.subTest(i=i):
-                output = self.runCmd("./colocales -r %d -a 4" % i)
+                output = self.run_cmd("./colocales -r %d -a 4" % i)
                 self.assertIn("GPUS: " + ' '.join(self.gpus), output)
 
 
@@ -477,7 +436,7 @@ class M6inTests(TestCases.TestCase):
         nics = []
         for i in range(0, len(self.sockets)):
             with self.subTest(i=i):
-                output = self.runCmd("./colocales -r %d -n %d -N %s" %
+                output = self.run_cmd("./colocales -r %d -n %d -N %s" %
                                      (i, len(self.sockets), self.nics[0]))
                 for line in output.split('\n'):
                     if line.startswith("NIC:"):
@@ -495,7 +454,7 @@ class M6inTests(TestCases.TestCase):
         numas = self.numas * len(self.sockets)
         nics = []
         for i in range(0, numas):
-            output = self.runCmd("./colocales -r %d -n %d -N %s" %
+            output = self.run_cmd("./colocales -r %d -n %d -N %s" %
                                  (i, numas, self.nics[0]))
             for line in output.split('\n'):
                 if line.startswith("NIC:"):
@@ -536,7 +495,7 @@ class M1TestCases(object):
             cores.
             """
             for r in range(0, 1):
-                output = self.runCmd("./colocales -r %d -n 2" % (r))
+                output = self.run_cmd("./colocales -r %d -n 2" % (r))
                 start = 2 + r * 4
                 cpus = stringify([start + j for j in range(0, 4)])
                 self.assertIn("Physical CPUs: %s\n" % cpus, output)
@@ -547,7 +506,7 @@ class M1TestCases(object):
             """
             for (n, cores_per_locale, unused) in [(3, 2, 2), (5, 1, 3), (7, 1, 1), (8, 1, 0)]:
                 for r in range(0, n-1):
-                    output = self.runCmd("./colocales -r {} -n {}".format(r, n))
+                    output = self.run_cmd("./colocales -r {} -n {}".format(r, n))
                     start = 2 + r * cores_per_locale
                     cpus = stringify([start + j for j in range(0, cores_per_locale)])
                     self.assertIn("Physical CPUs: %s\n" % cpus, output)
@@ -562,7 +521,7 @@ class M1TestCases(object):
 
             for (n, cores_per_locale, unused) in [(2, 5, 0), (3, 3, 1), (4, 2, 2), (5, 2, 0), (7, 1, 3), (8, 1, 2)]:
                 for r in range(0, n-1):
-                    output = self.runCmd("./colocales -r {} -n {}".format(r, n))
+                    output = self.run_cmd("./colocales -r {} -n {}".format(r, n))
                     start = r * cores_per_locale
                     cpus = stringify([start + j for j in range(0, cores_per_locale)])
                     self.assertIn("Physical CPUs: %s\n" % cpus, output)
@@ -577,7 +536,7 @@ class M1TestCases(object):
             """
             self.env["CHPL_RT_COLOCALE_OBJ_TYPE"] = "cache"
 
-            output = self.runCmd("./colocales -r 0 -n 3")
+            output = self.run_cmd("./colocales -r 0 -n 3")
             self.assertIn("warning: 2 cores are unused\n", output)
             self.assertIn("warning: Cannot bind to the architectural feature 'cache' with 3 co-locales. Falling back to no binding.\n", output)
 
@@ -632,7 +591,7 @@ class M3ProTests(TestCases.TestCase):
         """
         for (n, cores_per_locale, unused) in [(2, 3, 0), (3, 2, 0), (5, 1, 1), (6, 1, 0)]:
             for r in range(0, n-1):
-                output = self.runCmd("./colocales -r {} -n {}".format(r, n))
+                output = self.run_cmd("./colocales -r {} -n {}".format(r, n))
                 start = 6 + r * cores_per_locale
                 cpus = stringify([start + j for j in range(0, cores_per_locale)])
                 self.assertIn("Physical CPUs: %s\n" % cpus, output)
@@ -647,7 +606,7 @@ class M3ProTests(TestCases.TestCase):
 
         for (n, cores_per_locale, unused) in [(2, 6, 0), (3, 4, 0), (4, 3, 0), (5, 2, 2), (6, 2, 0), (7, 1, 5), (12, 1, 0)]:
             for r in range(0, n-1):
-                output = self.runCmd("./colocales -r {} -n {}".format(r, n))
+                output = self.run_cmd("./colocales -r {} -n {}".format(r, n))
                 start = r * cores_per_locale
                 cpus = stringify([start + j for j in range(0, cores_per_locale)])
                 self.assertIn("Physical CPUs: %s\n" % cpus, output)
@@ -665,7 +624,7 @@ class M3ProTests(TestCases.TestCase):
         """
         self.env["CHPL_RT_COLOCALE_OBJ_TYPE"] = "core"
 
-        output = self.runCmd("./colocales -r 0 -n 3")
+        output = self.run_cmd("./colocales -r 0 -n 3")
         self.assertIn("warning: Cannot bind to the architectural feature 'core' with 3 co-locales. Falling back to no binding.\n", output)
 
         self.env['CHPL_RT_COLOCALE_OBJ_TYPE'] = 'none'
@@ -701,7 +660,7 @@ class AlderLakeTests(TestCases.TestCase):
             (8, 1, 0)
         ]:
             for r in range(0, n-1):
-                output = self.runCmd("./colocales -r {} -n {}".format(r, n))
+                output = self.run_cmd("./colocales -r {} -n {}".format(r, n))
                 start = r * cores_per_locale*2
                 cpus = stringify([start + j for j in range(0, cores_per_locale*2, 2)])
                 self.assertIn("Physical CPUs: %s\n" % cpus, output)
@@ -734,7 +693,7 @@ class AlderLakeTests(TestCases.TestCase):
             (16, 1, 0)
         ]:
             for r in range(0, n-1):
-                output = self.runCmd("./colocales -r {} -n {}".format(r, n))
+                output = self.run_cmd("./colocales -r {} -n {}".format(r, n))
                 start = r * cores_per_locale
                 cpus = stringify(all_cores[start:start + cores_per_locale])
                 self.assertIn("Physical CPUs: %s\n" % cpus, output)
@@ -749,17 +708,17 @@ class AlderLakeTests(TestCases.TestCase):
         """
         self.env["CHPL_RT_COLOCALE_OBJ_TYPE"] = "core"
 
-        output = self.runCmd("./colocales -r 0 -n 3")
+        output = self.run_cmd("./colocales -r 0 -n 3")
         # this is technically wrong, since we really only see 8 cores
         # but its good enough for now
         self.assertIn("warning: 13 cores are unused\n", output)
         self.assertIn("Physical CPUs: 0\n", output)
 
-        output = self.runCmd("./colocales -r 1 -n 3")
+        output = self.run_cmd("./colocales -r 1 -n 3")
         self.assertIn("warning: 13 cores are unused\n", output)
         self.assertIn("Physical CPUs: 2\n", output)
 
-        output = self.runCmd("./colocales -r 2 -n 3")
+        output = self.run_cmd("./colocales -r 2 -n 3")
         self.assertIn("warning: 13 cores are unused\n", output)
         self.assertIn("Physical CPUs: 4\n", output)
 
@@ -771,7 +730,7 @@ class AlderLakeTests(TestCases.TestCase):
         """
         self.env["CHPL_RT_COLOCALE_OBJ_TYPE"] = "cache"
 
-        output = self.runCmd("./colocales -r 0 -n 3")
+        output = self.run_cmd("./colocales -r 0 -n 3")
         # TODO: what if I want to pin to the L2 cache?
         self.assertIn("error: Node only has 1 L3 cache(s)\n", output)
 
@@ -794,7 +753,7 @@ class SuffixTests(TestFramework):
 
     def test_01_socket_too_many_colocales(self):
         self.env["CHPL_RT_COLOCALE_OBJ_TYPE"] = "socket"
-        output = self.runCmd("./colocales -r 0 -n %d" % (len(self.sockets)+1))
+        output = self.run_cmd("./colocales -r 0 -n %d" % (len(self.sockets)+1))
         self.assertIn("error: Node only has %d socket(s)\n" %
                       len(self.sockets), output)
 
@@ -806,7 +765,7 @@ class SuffixTests(TestFramework):
 
     def test_03_numa_too_many_colocales(self):
         self.env["CHPL_RT_COLOCALE_OBJ_TYPE"] = "numa"
-        output = self.runCmd("./colocales -r 0 -n %d" %
+        output = self.run_cmd("./colocales -r 0 -n %d" %
                              (len(self.sockets)*self.numas+1))
         self.assertIn("error: Node only has %d NUMA domain(s)\n" %
                       (len(self.sockets) * self.numas), output)
@@ -819,7 +778,7 @@ class SuffixTests(TestFramework):
 
     def test_05_cache_too_many_colocales(self):
         self.env["CHPL_RT_COLOCALE_OBJ_TYPE"] = "cache"
-        output = self.runCmd("./colocales -r 0 -n %d" %
+        output = self.run_cmd("./colocales -r 0 -n %d" %
                              (len(self.sockets)*self.caches+1))
         self.assertIn("error: Node only has %d L3 cache(s)\n" %
                       (len(self.sockets) * self.caches), output)
@@ -832,105 +791,36 @@ class SuffixTests(TestFramework):
 
     def test_07_core_too_many_colocales(self):
         self.env["CHPL_RT_COLOCALE_OBJ_TYPE"] = "core"
-        output = self.runCmd("./colocales -r 0 -n %d" %
+        output = self.run_cmd("./colocales -r 0 -n %d" %
                              (len(self.cores) + 1))
         self.assertIn("error: Node only has %d core(s)\n" %
                       (len(self.cores)), output)
 
     def test_08_socket_unused_cores(self):
         self.env["CHPL_RT_COLOCALE_OBJ_TYPE"] = "socket"
-        output = self.runCmd("./colocales -r 0 -n 1")
+        output = self.run_cmd("./colocales -r 0 -n 1")
         self.assertIn("warning: %d cores are unused" % self.coresPerSocket,
                       output)
 
     def test_09_numa_unused_cores(self):
         self.env["CHPL_RT_COLOCALE_OBJ_TYPE"] = "numa"
-        output = self.runCmd("./colocales -r 0 -n 1")
+        output = self.run_cmd("./colocales -r 0 -n 1")
         self.assertIn("warning: %d cores are unused" %
                       ((self.coresPerSocket/self.numas * (self.numas - 1)) +
                        self.coresPerSocket), output)
 
     def test_10_cache_unused_cores(self):
         self.env["CHPL_RT_COLOCALE_OBJ_TYPE"] = "cache"
-        output = self.runCmd("./colocales -r 0 -n 1")
+        output = self.run_cmd("./colocales -r 0 -n 1")
         self.assertIn("warning: %d cores are unused" %
                       ((self.coresPerSocket/self.caches * (self.caches - 1)) +
                        self.coresPerSocket), output)
 
     def test_11_core_unused_cores(self):
         self.env["CHPL_RT_COLOCALE_OBJ_TYPE"] = "core"
-        output = self.runCmd("./colocales -r 0 -n 1")
+        output = self.run_cmd("./colocales -r 0 -n 1")
         self.assertIn("warning: %d cores are unused" % (len(self.cores) - 1),
                       output)
 
-def main(argv):
-    global verbose
-
-    startTime=time.time()
-    failfast = False
-    if "-f" in argv or "--force" in argv:
-        failfast = True
-        try:
-            argv.remove("-f")
-            argv.remove("--force")
-        except:
-            pass
-    if "-v" in argv or "--verbose" in argv:
-        verbose = True
-
-    skipif()
-
-    if len(argv) < 2:
-        print('usage: %s COMPILER [options]' % argv[0])
-        sys.exit(0)
-
-    compiler = argv[1]
-    os.environ['CHPL_COMPILER'] = compiler
-    del argv[1]
-    baseDir = sub_test.get_chpl_base(compiler)
-    homeDir = sub_test.get_chpl_home(baseDir)
-    testDir = sub_test.get_test_dir(homeDir)
-    localDir = sub_test.get_local_dir(testDir)
-    name = os.path.join(localDir, argv[0])
-    base = os.path.splitext(os.path.basename(argv[0]))[0]
-
-    sub_test.printStartOfTestMsg(time.localtime())
-    sub_test.printTestName(name)
-
-    if skipReason is None:
-        if verbose:
-            print("Building test harness")
-        runCmd("make clean")
-        runCmd("make")
-    if verbose:
-        print("Running tests")
-        verbosity=2
-    else:
-        verbosity=1
-    prog = unittest.main(argv=argv, failfast=failfast, exit=False,
-                         verbosity=verbosity)
-
-
-    """
-    Produce output that start_test can parse. To start_test this is a single
-    test. Report report success if all tests succeeded, an error if any test
-    failed, and nothing if all tests were skipped.
-    """
-
-    elapsedTime = time.time() - startTime
-
-    if len(prog.result.skipped) > 0:
-        sub_test.printSkipping(name, skipReason)
-        print("Skipped %d tests in %s" % (len(prog.result.skipped), name))
-    if len(prog.result.skipped) != prog.result.testsRun:
-        if len(prog.result.errors) > 0 or len(prog.result.failures) > 0:
-            print("[Error running tests in %s]" % name)
-        else:
-            print("[Success matching tests in %s]" % name)
-    sub_test.printEndOfTestMsg(name, elapsedTime)
-    sub_test.cleanup(base, False)
-    runCmd("make clean")
-    sub_test.print_elapsed_sub_test_time(name, elapsedTime)
-
-if __name__ == '__main__':
-    main(sys.argv)
+if __name__ == "__main__":
+    cu.main()

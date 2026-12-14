@@ -1241,7 +1241,7 @@ CanPassResult CanPassResult::canPassScalar(Context* context,
       // the formal. This suggests a generic actual being passed to the
       // formal; this is typically not allowed, but in this case
       // (canAcceptGenericActuals) it is. So, it's not an error.
-      got.failReason_ = chpl::optional<PassingFailureReason>();
+      got.failReason_.reset();
       return got;
     }
     if (!got.passes() && formalQT.isParam()) {

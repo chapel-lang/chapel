@@ -220,6 +220,8 @@ def _node_to_string(node: chapel.AstNode, sep="") -> List[Component]:
         return [_wrap_str(node.text())]
     elif isinstance(node, chapel.StringLiteral):
         return [_wrap_str('"' + node.value() + '"')]
+    elif isinstance(node, chapel.BytesLiteral):
+        return [_wrap_str('b"' + node.value() + '"')]
     elif isinstance(node, chapel.FnCall):
         return _fncall_to_string(node)
     elif isinstance(node, chapel.OpCall):

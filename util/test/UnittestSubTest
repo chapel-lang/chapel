@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+
+def main():
+    chpl_home = os.environ.get("CHPL_HOME")
+    if not chpl_home or not Path(chpl_home).is_dir():
+        sys.stdout.write("[Error: CHPL_HOME not set or does not exist]\n")
+        return 1
+
+    util_dir = Path(
+        os.environ.get("CHPL_TEST_UTIL_DIR", str(Path(chpl_home) / "util"))
+    ).resolve()
+    test_util_dir = util_dir / "test"
+    chplenv_dir = util_dir / "chplenv"
+    sys.path.insert(0, str(test_util_dir))
+    import sub_test
+
+    sub_test.utildir = str(util_dir)
+    sub_test.printStartOfTestMsg(time.localtime())
+
+    test_root = sub_test.get_test_dir(str(Path(chpl_home).resolve()))
+    test_dir = Path.cwd().resolve()
+    local_dir = sub_test.get_local_dir(test_root)
+    started = time.time()
+
+    if sub_test.dirSkipIf(test_dir):
+        sys.stdout.write("[test: {}]\n".format(local_dir))
+        sys.stdout.write("[Skipping test based on SKIPIF]\n")
+        sub_test.print_elapsed_sub_test_time(local_dir, time.time() - started)
+        return 0
+
+    modules = sorted(
+        path for path in test_dir.glob("*.py") if not path.name.startswith("_")
+    )
+    onetest = os.environ.get("CHPL_ONETEST")
+    if onetest and onetest.endswith(".py"):
+        modules = [path for path in modules if path.name == Path(onetest).name]
+        if not modules:
+            name = Path(onetest).stem
+            test_name = "/".join([local_dir, name])
+            sys.stdout.write("[test: {}]\n".format(test_name))
+            sys.stdout.write(
+                "[Error: unittest module {} was not found]\n".format(onetest)
+            )
+            sub_test.printEndOfTestMsg(test_name, 0)
+
+    compiler = (
+        sys.argv[1]
+        if len(sys.argv) > 1 and not sys.argv[1].startswith("-")
+        else None
+    )
+    module_args = sys.argv[2:] if compiler is not None else sys.argv[1:]
+    env = os.environ.copy()
+    python_paths = [str(test_util_dir), str(chplenv_dir)]
+    if env.get("PYTHONPATH"):
+        python_paths.append(env["PYTHONPATH"])
+    env["PYTHONPATH"] = os.pathsep.join(python_paths)
+
+    for module in modules:
+        name = "/".join([local_dir, module.stem])
+        command = [sys.executable, str(module)]
+        if compiler is not None:
+            command.append(compiler)
+        command.extend(module_args)
+        module_started = time.time()
+        try:
+            process = subprocess.Popen(
+                command,
+                cwd=test_dir,
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                bufsize=1,
+            )
+            if process.stdout is not None:
+                for line in process.stdout:
+                    sys.stdout.write(line)
+                    sys.stdout.flush()
+            returncode = process.wait()
+        except OSError as error:
+            sys.stdout.write("[test: {}]\n".format(name))
+            sys.stdout.write(
+                "[Error running unittest module {}: {}]\n".format(
+                    module.name, error
+                )
+            )
+            sub_test.printEndOfTestMsg(name, time.time() - module_started)
+            continue
+
+        if returncode:
+            sys.stdout.write("[test: {}]\n".format(name))
+            sys.stdout.write(
+                "[Error running unittest module {} (exit {})]\n".format(
+                    module.name, returncode
+                )
+            )
+            sub_test.printEndOfTestMsg(name, time.time() - module_started)
+
+    sub_test.print_elapsed_sub_test_time(local_dir, time.time() - started)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

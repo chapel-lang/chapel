@@ -6,8 +6,14 @@ on:
   workflow_dispatch:
     inputs:
       chpl_version:
+        description: 'Chapel release version in major.minor.patch format.'
         type: string
         required: true
+      release_branch_override:
+        description: "Allow running this workflow on a branch that does not correspond to the selected Chapel release version"
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: read
@@ -19,7 +25,6 @@ defaults:
 env:
   EXTERNAL_REGISTRY: "docker.io"
   NAMESPACE: "chapel"
-  SHA_TAG: ${{ github.sha }}
 
 jobs:
   release-docker:
@@ -32,22 +37,21 @@ jobs:
       RELEASE_VERSION: ${{ inputs.chpl_version }}
       IMAGE_NAME: ${{ matrix.image_name }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           driver-opts: network=host
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ ! inputs.release_branch_override }}
+        with:
+          persist-credentials: false
       - name: check release branch
+        if: ${{ ! inputs.release_branch_override }}
+        uses: ./.github/actions/check-release-branch # zizmor: ignore[self-repository] -- $/ fails to unpack this repo's dangling symlinks: actions/runner#4626
+        with:
+          chpl_version: ${{ env.RELEASE_VERSION }}
+      - name: determine release branch name
         run: |
-          echo "Pushing release-tagged image for version: $RELEASE_VERSION"
-
-          if [[ "$(tr -dc '.' <<< "$RELEASE_VERSION" | awk '{ print length; }')" -ne 2 ]]; then
-            echo "Expected X.Y.Z version string, got: $RELEASE_VERSION"
-            exit 1
-          fi
-
           release_ver_no_zero_patch=$RELEASE_VERSION
           read -r major minor patch < <(echo "$RELEASE_VERSION" | ( IFS=".$IFS" ; read -r a b c && echo "$a" "$b" "$c" ))
           if [ "$patch" = "0" ]
@@ -55,25 +59,32 @@ jobs:
             echo "Truncating patch version '$patch' from release $RELEASE_VERSION to determine branch name"
             release_ver_no_zero_patch="$major.$minor"
           fi
-          release_branch="release/$release_ver_no_zero_patch"
-          if [ "$(git rev-parse HEAD)" != "$(git rev-parse "$release_branch")" ]
-          then
-            echo "Not on expected release branch $release_branch for version $RELEASE_VERSION, aborting"
-            exit 1
-          fi
+
+          RELEASE_BRANCH="release/$release_ver_no_zero_patch"
+          echo "RELEASE_BRANCH=$RELEASE_BRANCH" >> "$GITHUB_ENV"
+      - name: check out release branch ${{ env.RELEASE_BRANCH }}
+        if: ${{ inputs.release_branch_override }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ env.RELEASE_BRANCH }}
+      - name: get SHA of release branch ${{ env.RELEASE_BRANCH }}
+        run: |
+          SHA=$(git rev-parse "$RELEASE_BRANCH")
+          echo "SHA=$SHA" >> "$GITHUB_ENV"
       - name: set vars
         run: |
           IMAGE_NO_TAG="$EXTERNAL_REGISTRY/$NAMESPACE/$IMAGE_NAME"
           {
             echo "IMAGE_NO_TAG=$IMAGE_NO_TAG"
-            echo "SHA_TAGGED_IMAGE=$IMAGE_NO_TAG:$SHA_TAG"
+            echo "SHA_TAGGED_IMAGE=$IMAGE_NO_TAG:$SHA"
             echo "RELEASE_TAGGED_IMAGE=$IMAGE_NO_TAG:$RELEASE_VERSION"
             echo "LATEST_TAGGED_IMAGE=$IMAGE_NO_TAG:latest"
           } >> "$GITHUB_ENV"
       - name: check version reported by chpl in SHA tagged image
         run: |
           chpl_version_output=$(docker run --rm "$SHA_TAGGED_IMAGE" chpl --version)
-          chpl_version=$(echo "$container_version_output" | head -n 1 | cut -w -f3)
+          chpl_version=$(echo "$chpl_version_output" | head -n 1 | cut -w -f3)
           if [[ "$chpl_version" != "$RELEASE_VERSION" ]]; then
             echo "chpl version in container ($chpl_version) does not match expected release version ($RELEASE_VERSION)"
             echo "chpl --version output in container:"

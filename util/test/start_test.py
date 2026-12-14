@@ -98,7 +98,7 @@ def run_tests(tests):
             had_invalid_file = True
 
     if had_invalid_file and len(files) == 0 and len(dirs) == 0:
-        sys.exit(2)
+        sys.exit(1)
 
     # set up
     set_up_environment()
@@ -206,11 +206,19 @@ def finish():
         print("[Generating jUnit XML report]")
         jUnit()
 
-    # exit, returning 0 if no failures and 2 if there were some
-    if args.clean_only or failures == 0:
-        sys.exit(0)
-    else:
-        sys.exit(2)
+    # exit, with a bit field error code
+    # 2 - failures occurred
+    # 4 - passing futures
+    # 8 - passing suppressions
+    # passing futures/suppressions are not reported for performance or
+    # compile-only runs
+    exit_code = 0
+    if not args.clean_only:
+        exit_code |= 2 if failures > 0 else 0
+        if not args.performance and not args.comp_only:
+            exit_code |= 4 if passing_futures > 0 else 0
+            exit_code |= 8 if passing_suppressions > 0 else 0
+    sys.exit(exit_code)
 
 
 # MAIN ROUTINES AND TESTING
@@ -432,7 +440,7 @@ def summarize():
     skip_stdin_redirect_marker = r"^\[Skipping test with .stdin input"
 
     # setup counts and blank strings to hold summaries
-    global failures  # for exit codes later
+    global failures, passing_suppressions, passing_futures  # for exit codes later
     failures = 0
     successes = 0
     futures = 0
@@ -1109,6 +1117,10 @@ def set_up_general():
     logger.write("[CHPL_HOME: {0}]".format(home))
     logger.write("[host platform: {0}]".format(host_platform))
     logger.write("[target platform: {0}]".format(tgt_platform))
+
+    # the jUnit converter relies on this to detect compile-only runs
+    if args.comp_only:
+        logger.write("[compile only: ON]")
 
     # valgrind
     if args.valgrind:

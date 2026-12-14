@@ -5546,7 +5546,7 @@ static void checkLoopsAssertVectorize(void) {
       // if the BB is well-formed, we only care about the last instruction
       // extract from it the MD_loop, which will return something if its a BR
       // if its not well formed, the terminator will return nullptr
-      if(auto I = BB.getTerminator()) {
+      if(auto I = getTerminator(BB)) {
         if(auto MD = I->getMetadata(llvm::LLVMContext::MD_loop)) {
           auto MD_assertvectorized =
             getMetadataContainingAttr(MD, "chpl.loop.assertvectorized");

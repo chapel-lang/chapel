@@ -326,35 +326,12 @@ class Test:
         sub_test_util.printEndOfTestMsg(self.source_file, elapsed)
 
 
-def dirSkipIf(d: Path):
-    skipif_file = d / "SKIPIF"
-    if skipif_file.exists() and os.getenv("CHPL_TEST_SINGLES") == "0":
-        sys.stdout.write("[Checking SKIPIF]\n")
-        sys.stdout.flush()
-        do_not_test = False
-        try:
-            skipme = False
-            skiptest = sub_test_util.runSkipIf(str(skipif_file.name))
-            if skiptest.strip() != "False":
-                skipme = skiptest.strip() == "True" or int(skiptest) == 1
-            if skipme:
-                sys.stdout.write("[Skipping test based on SKIPIF]\n")
-                do_not_test = True
-        except (ValueError, RuntimeError) as e:
-            sys.stdout.write(str(e) + "\n")
-            sys.stdout.write("[Error processing SKIPIF file]\n")
-            do_not_test = True
-        if do_not_test:
-            return True
-    return False
-
-
 def main():
     sub_test_util.printStartOfTestMsg(time.localtime())
 
     d = Path(os.path.dirname(os.path.abspath(__file__)))
 
-    if dirSkipIf(d):
+    if sub_test_util.dirSkipIf(d):
         return
 
     if onetest := os.environ.get("CHPL_ONETEST"):
