@@ -51,7 +51,10 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   acceptable to ship in the release.
   -->
 - [ ] Complete any fixes needed for portability testing and package building
-  <!-- placeholder -->
+  <!--
+  Ensure the PR from updating portability and package versions is merged, and
+  that any outstanding failures it has caused are resolved.
+  -->
 - [ ] Remove pre-release numbers from the code
   <!-- placeholder -->
 
