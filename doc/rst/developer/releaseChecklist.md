@@ -31,7 +31,7 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
     infeasible to work around, we can decide as a team to drop it early.
   -->
 - [ ] Assemble draft of updates to CHANGES.md and CONTRIBUTORS.md
-  <!-- placeholder -->
+  <!-- Brad -->
 
 ## [Date] \(FF + 1)
 - [ ] Release-over-release performance triage
@@ -88,7 +88,7 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 - [ ] Docs Freeze
   <!-- Nothing in particular to do for it, except let other developers know. -->
 - [ ] Finalize and merge updates to CHANGES.md and CONTRIBUTORS.md
-  <!-- placeholder -->
+  <!-- Brad -->
 
 ## [Date] \(DF + 1)
 - [ ] Create release branch and tag
