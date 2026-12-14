@@ -376,7 +376,10 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   make other (release-independent) changes if desired.
   -->
 - [ ] Merge performance graph update PR
-  <!-- placeholder -->
+  <!--
+  Check that the dates used in it are still correct, then merge the perf graph
+  update PR you prepared earlier.
+  -->
 - [ ] Update website docs for the release
   <!-- Brad -->
 - [ ] Post release announcement to blog and social media
