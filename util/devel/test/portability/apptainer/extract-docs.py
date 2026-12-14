@@ -229,7 +229,6 @@ def main():
         cmds = []
         if os.path.isdir(subpath):
             sdef = os.path.join(subpath, "image.def")
-            vfile = os.path.join(subpath, "Vagrantfile")
             pfile = os.path.join(subpath, "provision.sh")
             if os.path.exists(sdef):
                 cmds = extract_sdef_commands(sdef)
@@ -269,8 +268,6 @@ def main():
                 for word in words:
                     if word == "-y" or word == "--yes" or word == "--noconfirm":
                         pass  # filter these out
-                    elif word == "/home/vagrant/.bashrc":
-                        adj.append("~/.bashrc")
                     else:
                         adj.append(word)
                 if sudo:
