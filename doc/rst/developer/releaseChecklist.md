@@ -235,7 +235,19 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 
 ## [Date] \(DF + 4)
 - [ ] Draft release announcement blog post and social media blurb
-  <!-- placeholder -->
+  <!--
+  Start drafting the release announcement blog post, on a PR to
+  [chapel-blog](https://github.com/chapel-lang/chapel-blog). See previous
+  release announcements for examples. Title this so it ends up matching the
+  https://chapel-lang.org/blog/posts/announcing-chapel-[X.Y]/ URL format we
+  assume. We rely on this so we know how to link to the blog post before it is
+  actually published.
+
+  Additionally, write up a short blurb to be used in our posts across all our
+  social media announcing the release. This should be brief to fit typical
+  social media post length (and attention span), a few hundred characters, and
+  link readers to the blog post for more details.
+  -->
 
 ## [Date] \(DF + 5)
 - [ ] Update version number of main branch
