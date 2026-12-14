@@ -293,7 +293,21 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 
 ## [Date] \(DF + 6)
 - [ ] Stage draft GitHub release
-  <!-- placeholder -->
+  <!--
+  From the [GitHub Releases
+  page](https://github.com/chapel-lang/chapel/releases), click "Draft a new
+  release", then:
+    - Select the tag corresponding to the new release
+    - Title it like "Chapel [X.Y.Z] Release ([Season] [Year])"
+    - Fill in the release notes (description) field using the previous
+      release's as a template, with the exception of removing the release
+      announcment blog post link; this is added in a later step once the blog
+      post is published, to break a circular dependency in links between these
+      two.
+      - Make updates to the description as appropriate/desired.
+    - Upload ("attach") the tarball to the release.
+    - Hit the "Save draft" button.
+  -->
   - [ ] Upload Linux packages
       <!-- placeholder -->
 - [ ] Stage performance graph update PR
