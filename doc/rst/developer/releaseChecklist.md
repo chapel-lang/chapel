@@ -6,8 +6,30 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 ## [Date] \(FF)
 - [ ] Feature Freeze
   <!-- Nothing in particular to do for it, except let other developers know. -->
-- [ ] Update portability and package testing versions
-  <!-- placeholder -->
+- [ ] Update portability testing and package building versions
+  <!--
+  This step is to PR an update the versions of the distributions that are tested
+  in portability testing, and that we build packages for.
+
+  The following places need to be updated as applicable:
+  - `util/devel/test/portability/README-distro-timelines.txt`
+  - `util/devel/test/portability/{apptainer,bsd-vm}/current`
+  - `util/devel/test/portability/{apptainer,bsd-vm}/x_problems`
+  - `util/packaging/*`
+  - `doc/rst/usingchapel/prereqs-commands.rst`
+    (using the script `util/devel/test/portability/apptainer/extract-docs.py` as
+    enforced by CI)
+
+  About what versions we want to support:
+  - EOL versions of distributions may be retired at will (even off release cycle
+    if desired), and should be retired during this release step.
+  - During this step, we should also consider adding testing for any new distros
+    that have become popular.
+  - In general we support LTS releases until they are EOL.
+  - We don't bother with providing packages for non-LTS Ubuntu releases.
+  - If supporting a version gives us a lot of difficulty and we think it's
+    infeasible to work around, we can decide as a team to drop it early.
+  -->
 - [ ] Assemble draft of updates to CHANGES.md and CONTRIBUTORS.md
   <!-- placeholder -->
 
