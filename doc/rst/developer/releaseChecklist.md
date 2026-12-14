@@ -346,7 +346,16 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 
 ## [Date] \(RD)
 - [ ] Publish GitHub release
-  <!-- placeholder -->
+  <!--
+  After this step, the new release is essentially considered "released". Hold
+  off until you're comfortable with the finalized state of release artifacts,
+  and ready to complete the subsequent steps in quick succession (to the extent
+  practical).
+
+  Navigate to the draft GitHub Release created for this release. Ensure all
+  attached binaries and the tarball reflect the latest version, if any
+  rebuilding had to be done. Hit the "Publish release" button.
+  -->
 - [ ] Publish images to DockerHub
   <!-- placeholder -->
 - [ ] Merge performance graph update PR
