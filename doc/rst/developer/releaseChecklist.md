@@ -92,7 +92,22 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 
 ## [Date] \(DF + 1)
 - [ ] Create release branch and tag
-  <!-- placeholder -->
+  <!--
+  Create and push the release branch and release tag for the new release on the
+  Chapel repo.
+
+  From a clean checkout of frozen `main`, the following commands should do it,
+  assuming your remote is the default `origin`, and filling in appropriate
+  values in [square brackets]. For the `[version]`, use the short X.Y version
+  format as opposed to X.Y.Z, *unless* the patch version component Z is
+  something other than 0 in which case use X.Y.Z.
+  ```sh
+  git branch release/[version]
+  git push origin release/[version]
+  git tag -a [X.Y.Z] -m "Chapel [X.Y.Z] ([Month] [Year])"
+  git push origin [X.Y.Z]
+  ```
+  -->
 - [ ] Create and validate release tarball
   <!-- placeholder -->
     - [ ] Upload tarball to tmp online location
