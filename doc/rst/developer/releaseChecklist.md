@@ -149,7 +149,29 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   expected number of them are present.
   -->
 - [ ] Stage Homebrew update PR
-  <!-- placeholder -->
+  <!--
+  Create a clearly-marked draft PR updating the copy of the Chapel formula in
+  [homebrew-core](https://github.com/Homebrew/homebrew-core).
+
+  This draft PR should include:
+   - Updating the URL and SHA256 of the source tarball to that of the candidate
+     release tarball, hosted at its temporary location.
+   - Updating dependency versions to the latest we support, or unpinning them if
+     they were pinned to an old version and we now support the latest.
+   - Any changes we've made to our copy of the formula (in
+     util/packaging/homebrew/chapel.rb) since the last release.
+     Look through PRs/CHANGES.md as well as reviewing the Git history to find
+     these.
+   - Any necessary adjustments to changes others have made to our formula
+     upstream in the homebrew-core repo since our last release. You can examine
+     the history of the formula in homebrew-core to find those changes.
+     Typically we just accept these changes, but we may disagree with them or
+     make refinements.
+
+  Follow Homebrew's contributor instructions on PR contents and expected local
+  testing. Look at previous release PRs for reference if needed. Leave it as a
+  draft until release day.
+  -->
 - [ ] Stage Spack update PR
   <!-- placeholder -->
 
