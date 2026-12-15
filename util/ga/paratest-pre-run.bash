@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-if [[ -n "$DO_BUILD_ONLY" ]]; then
+if [[ -n "${DO_BUILD_ONLY:-}" ]]; then
   # put ccache executables at front of PATH
   if [[ "${RUNNER_OS:-}" == "macOS" ]]; then
     ccache_libexec="$(brew --prefix ccache)/libexec"
@@ -10,7 +10,7 @@ if [[ -n "$DO_BUILD_ONLY" ]]; then
   fi
 fi
 
-if [[ -n "$DO_PARATEST_RUNNER_CHECKS" ]]; then
+if [[ -n "${DO_PARATEST_RUNNER_CHECKS:-}" ]]; then
   mkdir -p "$PARATEST_RESULTS_DIR"
   echo "$SHARD_URL" > "$PARATEST_RESULTS_DIR/job.txt"
 
@@ -37,7 +37,7 @@ if [[ -n "$CRON_SCRIPT" ]]; then
   source "$CRON_SCRIPT"
 fi
 
-if [[ -n "$DO_PARATEST_RUNNER_CHECKS" ]]; then
+if [[ -n "${DO_PARATEST_RUNNER_CHECKS:-}" ]]; then
   if [[ "$USE_CONTAINER" != "true" && -n "$BUILD_BREW_LLVM" ]]; then
     brew_llvm=""
     if command -v brew > /dev/null; then
@@ -49,7 +49,7 @@ if [[ -n "$DO_PARATEST_RUNNER_CHECKS" ]]; then
   fi
 fi
 
-if [[ -n "$DO_RUN_ONLY" ]]; then
+if [[ -n "${DO_RUN_ONLY:-}" ]]; then
   # limit core files to 0 to avoid filling up /dev/shm
   ulimit -c 0
 fi
