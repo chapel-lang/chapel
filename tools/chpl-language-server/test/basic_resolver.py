@@ -268,7 +268,11 @@ async def test_goto_type_def_instantiations(client: LanguageClient):
             await execute_command(client, command)
             for src in positions:
                 await check_goto_type_def(
-                    client, doc, src, internal_module(module), f"record {record}"
+                    client,
+                    doc,
+                    src,
+                    internal_module(module),
+                    f"record {record}",
                 )
 
         for fn_pos, positions in [
@@ -283,7 +287,11 @@ async def test_goto_type_def_instantiations(client: LanguageClient):
                     await check_goto_type_def(client, doc, src, None)
                 else:
                     await check_goto_type_def(
-                        client, doc, src, internal_module("String"), "record _string"
+                        client,
+                        doc,
+                        src,
+                        internal_module("String"),
+                        "record _string",
                     )
 
 
