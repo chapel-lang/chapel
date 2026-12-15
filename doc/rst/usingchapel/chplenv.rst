@@ -191,7 +191,7 @@ CHPL_*_COMPILER
         cray-prgenv-pgi     The Cray PrgEnv compiler using the PGI backend
         gnu                 The GNU compiler suite -- gcc and g++
         ibm                 The IBM compiler suite -- xlc and xlC
-        intel               The Intel compiler suite -- icc and icpc
+        intel               The Intel compiler suite -- icx/icpx or icc/icpc
         llvm                LLVM code generation
         pgi                 The PGI compiler suite -- pgcc and pgc++
         =================== ===================================================
@@ -631,9 +631,11 @@ CHPL_ATOMICS
         ===========  =====================================================
 
    If ``CHPL_ATOMICS`` is not set, it defaults to ``cstdlib`` when the target
-   compiler is ``gnu``, ``clang``, ``allinea``, ``llvm``, or
-   ``cray``.  It defaults to ``intrinsics`` when the target compiler is
-   ``intel``.  It defaults to ``locks`` when the target compiler is ``pgi``.
+   compiler is ``gnu``, ``clang``, ``allinea``, ``llvm``, ``cray``,
+   or ``intel`` (``icx``).
+   It defaults to ``intrinsics`` when the target compiler is the classic
+   ``intel`` compiler (``icc``).
+   It defaults to ``locks`` when the target compiler is ``pgi``.
 
    See the Chapel Language Specification for more information about atomic
    operations in Chapel or :ref:`readme-atomics` for more information about the
