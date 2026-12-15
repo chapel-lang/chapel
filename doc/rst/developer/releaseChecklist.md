@@ -447,3 +447,6 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   Brad to fill in
   -->
 - [ ] Pat yourself on the back :)
+  <!--
+  Congratulations on the successful release!
+  -->
