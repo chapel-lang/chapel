@@ -262,31 +262,38 @@ def get_symbol_information(
     return None
 
 
+def is_type_decl(node: chapel.AstNode) -> bool:
+    return isinstance(node, (chapel.TypeDecl, chapel.TypeQuery)) or (
+        isinstance(node, chapel.VarLikeDecl) and node.storage_kind() == "type"
+    )
+
+
 def encode_deltas(
-    tokens: List[Tuple[int, int, int]], token_type: int, token_modifiers: int
+    tokens: List[Tuple[int, int, int, int]], token_modifiers: int = 0
 ) -> List[int]:
     """
-    Given a (non-encoded) list of token positions, applies the LSP delta-encoding
-    to it: each line is encoded as a delta from the previous line, and each
-    column is encoded as a delta from the previous column.
+    Given a (non-encoded) list of (line, column, length, token_type) tuples,
+    applies the LSP delta-encoding to it: each line is encoded as a delta from
+    the previous line, and each column is encoded as a delta from the previous
+    token's column on the same line.
 
     `tokens` must be sorted by line number, and then by column number within
 
-    Returns tokens with type token_type, and modifiers token_modifiers.
+    Returns tokens with modifiers token_modifiers.
     """
 
     encoded = []
     last_line = None
     last_col = 0
-    for line, start, length in tokens:
-        backup = line
-        if line == last_line:
-            start -= last_col
-        if last_line is not None:
-            line -= last_line
-        last_line = backup
+    for line, start, length, token_type in tokens:
+        delta_line = line if last_line is None else line - last_line
+        delta_start = start - last_col if line == last_line else start
+        last_line = line
+        last_col = start
 
-        encoded.extend([line, start, length, token_type, token_modifiers])
+        encoded.extend(
+            [delta_line, delta_start, length, token_type, token_modifiers]
+        )
     return encoded
 
 
@@ -1623,6 +1630,9 @@ class CLSConfig:
         )
         chplcheck().config.add_bool_flag(
             self.parser, "dead-code", "dead_code", True
+        )
+        chplcheck().config.add_bool_flag(
+            self.parser, "type-highlighting", "type_highlighting", True
         )
         chplcheck().config.add_bool_flag(
             self.parser, "evaluate-expressions", "eval_expressions", True

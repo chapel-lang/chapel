@@ -191,6 +191,7 @@ class ChapelLanguageServer(LanguageServer):
         self.default_rect_arrays: bool = config.get("default_rect_arrays")
         self.common_inlays: bool = config.get("common_inlays")
         self.dead_code: bool = config.get("dead_code")
+        self.type_highlighting: bool = config.get("type_highlighting")
         self.eval_expressions: bool = config.get("eval_expressions")
         self.show_instantiations: bool = config.get("show_instantiations")
         self.hide_redundant_type_inlays: bool = config.get(
@@ -1172,6 +1173,33 @@ class ChapelLanguageServer(LanguageServer):
 
         return []
 
+    def get_type_tokens(self, fi: FileInfo) -> List[Tuple[int, int, int]]:
+        """
+        Returns (line, column, length) tokens for every declaration of, and
+        reference to, a type in the given file. This uses scope resolution,
+        so it does not require the resolver.
+        """
+        if not self.type_highlighting:
+            return []
+
+        ranges = [
+            pair.ident.rng
+            for pair in fi.use_segments.elts
+            if is_type_decl(pair.resolved_to.node)
+        ]
+        ranges.extend(
+            decl.rng for decl in fi.def_segments.elts if is_type_decl(decl.node)
+        )
+
+        tokens = set()
+        for rng in ranges:
+            if rng.start.line != rng.end.line:
+                continue
+            length = rng.end.character - rng.start.character
+            if length > 0:
+                tokens.add((rng.start.line, rng.start.character, length))
+        return list(tokens)
+
     def sym_to_call_hierarchy_item(
         self, sym: chapel.NamedDecl
     ) -> CallHierarchyItem:
@@ -1935,35 +1963,57 @@ def run_lsp():
         ls.lsp.send_request_async(WORKSPACE_INLAY_HINT_REFRESH)
         ls.lsp.send_request_async(WORKSPACE_SEMANTIC_TOKENS_REFRESH)
 
+    semantic_token_types = [SemanticTokenTypes.Comment, SemanticTokenTypes.Type]
+    comment_token = semantic_token_types.index(SemanticTokenTypes.Comment)
+    type_token = semantic_token_types.index(SemanticTokenTypes.Type)
+
     @server.feature(
         TEXT_DOCUMENT_SEMANTIC_TOKENS_FULL,
         options=SemanticTokensLegend(
-            token_types=[SemanticTokenTypes.Comment], token_modifiers=[]
+            token_types=semantic_token_types, token_modifiers=[]
         ),
     )
     async def semantic_tokens_range(
         ls: ChapelLanguageServer, params: SemanticTokensParams
     ):
-        if not ls.use_resolver:
-            return None
-
         text_doc = ls.workspace.get_text_document(params.text_document.uri)
 
         fi, _ = ls.get_file_info(text_doc.uri)
 
-        tokens = []
+        dead_code_tokens = []
+        if ls.use_resolver:
+            for ast in chapel.postorder(fi.get_asts()):
+                if isinstance(ast, chapel.core.Conditional):
+                    start_pos = location_to_range(ast.location()).start
+                    instantiation = fi.get_inst_segment_at_position(start_pos)
+                    dead_code_tokens.extend(
+                        ls.get_dead_code_tokens(
+                            ast, fi.file_lines(), instantiation
+                        )
+                    )
 
-        for ast in chapel.postorder(fi.get_asts()):
-            if isinstance(ast, chapel.core.Conditional):
-                start_pos = location_to_range(ast.location()).start
-                instantiation = fi.get_inst_segment_at_position(start_pos)
-                tokens.extend(
-                    ls.get_dead_code_tokens(ast, fi.file_lines(), instantiation)
-                )
+        # LSP semantic tokens may not overlap, so drop any type tokens that
+        # fall within dead code.
+        dead_by_line = defaultdict(list)
+        for line, start, length in dead_code_tokens:
+            dead_by_line[line].append((start, start + length))
+
+        def in_dead_code(line: int, start: int, length: int) -> bool:
+            return any(
+                start < d_end and d_start < start + length
+                for d_start, d_end in dead_by_line[line]
+            )
+
+        tokens = [(*t, comment_token) for t in dead_code_tokens]
+        tokens.extend(
+            (*t, type_token)
+            for t in ls.get_type_tokens(fi)
+            if not in_dead_code(*t)
+        )
 
         # sort tokens by line number, and then by column number
         tokens.sort(key=lambda x: (x[0], x[1]))
-        return SemanticTokens(data=encode_deltas(tokens, 0, 0))
+        return SemanticTokens(data=encode_deltas(tokens))
 
     def _prepare_call_hierarchy_fn(
         ls: ChapelLanguageServer,
