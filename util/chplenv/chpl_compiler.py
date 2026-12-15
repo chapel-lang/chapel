@@ -450,7 +450,6 @@ def get_compiler_command(flag, lang):
         import chpl_llvm
 
         llvm_val = chpl_llvm.get()
-        platform = chpl_platform.get(flag)
         if llvm_val == "none" and compiler_val == "llvm":
             error("Cannot use CHPL_TARGET_COMPILER=llvm when CHPL_LLVM=none")
             command = ["unknown"]
@@ -470,7 +469,7 @@ def get_compiler_command(flag, lang):
         # elif (
         #     llvm_val == "system"
         #     and compiler_val == "clang"
-        #     and platform != "darwin"
+        #     and chpl_platform.get(flag) != "darwin"
         # ):
         #     command = chpl_llvm.get_llvm_clang(lang)
 
