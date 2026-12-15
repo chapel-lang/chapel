@@ -297,9 +297,10 @@ def get_path_component(flag="host"):
 COMPILERS = [
     ("gnu", "gcc", "g++"),
     ("clang", "clang", "clang++"),
-    ("ibm", "xlc", "xlC"),
-    ("intel", "icc", "icpc"),
-    ("pgi", "pgcc", "pgc++"),
+    ("ibm", "xlc", "xlC"),  # TODO: xlc is dead - current is ibm-clang
+    ("intel", "icx", "icpx"),
+    ("intel", "icc", "icpc"),  # TODO: icc is dead - prefer icx
+    ("pgi", "pgcc", "pgc++"),  # TODO: pgi is dead - current is nvhpc
 ]
 
 
@@ -422,6 +423,16 @@ def get_compiler_command(flag, lang):
         command = [get_compiler_name_c(compiler_val)]
     elif lang_upper == "CXX":
         command = [get_compiler_name_cxx(compiler_val)]
+
+    # Prefer oneAPI's LLVM-based compiler, with the classic suite as a fallback.
+    if compiler_val == "intel":
+        intel_classic_command = {"icx": "icc", "icpx": "icpc"}.get(command[0])
+        if (
+            intel_classic_command
+            and not which(command[0])
+            and which(intel_classic_command)
+        ):
+            command[0] = intel_classic_command
 
     # if CHPL_*_COMPILER is clang, we may need to adjust the command, because
     # 'clang' may not exist (it might be clang-VERSION)
