@@ -441,7 +441,11 @@ def get_compiler_command(flag, lang):
     # Adjust the path in a few situations:
     #  CHPL_TARGET_COMPILER=llvm -- means use the selected llvm/clang
     #  CHPL_TARGET_COMPILER=clang with CHPL_LLVM=bundled -- use bundled clang
-    #  CHPL_*_COMPILER=clang with CHPL_LLVM=system -- use system clang matching that version (not on darwin!)
+    #  TODO: CHPL_*_COMPILER=clang with CHPL_LLVM=system -- use system clang
+    #     matching that version (not on darwin!) - disabled for now, because I
+    #     am not totally confident that we should actually do this. surface
+    #     level, it makes sense to me. But I don't want to enforce it without
+    #     further consideration.
     if compiler_val == "clang" or compiler_val == "llvm":
         import chpl_llvm
 
@@ -462,12 +466,13 @@ def get_compiler_command(flag, lang):
 
             else:
                 command = chpl_llvm.get_llvm_clang(lang)
-        elif (
-            llvm_val == "system"
-            and compiler_val == "clang"
-            and platform != "darwin"
-        ):
-            command = chpl_llvm.get_llvm_clang(lang)
+        # TODO: disabled for now, see above
+        # elif (
+        #     llvm_val == "system"
+        #     and compiler_val == "clang"
+        #     and platform != "darwin"
+        # ):
+        #     command = chpl_llvm.get_llvm_clang(lang)
 
     return command
 
