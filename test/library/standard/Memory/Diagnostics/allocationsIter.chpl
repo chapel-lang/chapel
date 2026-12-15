@@ -1,5 +1,4 @@
 import MemDiagnostics;
-use List;
 
 class C {
   param size: int;
@@ -11,7 +10,10 @@ class D {
   var x: [1..size] uint(8);
 }
 
-var initAllocs = new list(2*uint);
+// use a preallocated array to avoid allocations in the loop
+config const maxAllocs = 1024;
+var initAllocs, curAllocs: [0..<maxAllocs] 2*uint;
+var numInitAllocs = -1;
 
 proc main() {
   test();
@@ -37,15 +39,28 @@ proc main() {
 }
 
 proc test() {
-  var recordInits = false;
-  if initAllocs.isEmpty() then recordInits = true;
-
   writeln("Allocations");
-  for (addr,size) in MemDiagnostics.allocations() {
-    if recordInits then
-      initAllocs.pushBack((addr,size));
-    else if !initAllocs.contains((addr,size)) then
-      writef("Address: 0x%xu Size: %i\n", addr, size);
+
+  var n = 0;
+  // DO NOT ALLOCATE IN THIS LOOP
+  // allocations in this loop cause variations in the output of allocations()
+  for alloc in MemDiagnostics.allocations() {
+    if n == maxAllocs then halt("too many allocations, increase maxAllocs");
+    curAllocs[n] = alloc;
+    n += 1;
+  }
+
+  if numInitAllocs < 0 {
+    initAllocs = curAllocs;
+    numInitAllocs = n;
+  } else {
+    for (addr, size) in curAllocs[0..<n] {
+      var isInit = false;
+      for i in 0..<numInitAllocs do
+        if initAllocs[i] == (addr, size) then isInit = true;
+      if !isInit then
+        writef("Address: 0x%xu Size: %i\n", addr, size);
+    }
   }
   writeln();
 }
