@@ -82,6 +82,7 @@ Additional Topics
 .. toctree::
    :maxdepth: 1
 
+   editions
    memory-consistency-model
    interoperability
    user-defined-reductions-and-scans
