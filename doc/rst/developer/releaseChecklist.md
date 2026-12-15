@@ -5,7 +5,9 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 
 ## [Date] \(FF)
 - [ ] Feature Freeze
-  <!-- Nothing in particular to do for it, except let other developers know. -->
+  <!--
+  Nothing in particular to do for it, except let other developers know.
+  -->
 - [ ] Update portability testing and package building versions
   <!--
   This step is to PR an update the versions of the distributions that are tested
@@ -31,7 +33,9 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
     infeasible to work around, we can decide as a team to drop it early.
   -->
 - [ ] Assemble draft of updates to CHANGES.md and CONTRIBUTORS.md
-  <!-- Brad -->
+  <!--
+  Brad to fill in
+  -->
 
 ## [Date] \(FF + 1)
 - [ ] Release-over-release performance triage
@@ -60,7 +64,9 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 
 ## [Date] \(CF)
 - [ ] Code Freeze
-  <!-- Nothing in particular to do for it, except let other developers know. -->
+  <!--
+  Nothing in particular to do for it, except let other developers know.
+  -->
 - [ ] Take careful stock of nightly testing status
   <!--
   Review the latest GitHub Actions nightly testing results, which should be
@@ -107,9 +113,13 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 
 ## [Date] \(DF)
 - [ ] Docs Freeze
-  <!-- Nothing in particular to do for it, except let other developers know. -->
+  <!--
+  Nothing in particular to do for it, except let other developers know.
+  -->
 - [ ] Finalize and merge updates to CHANGES.md and CONTRIBUTORS.md
-  <!-- Brad -->
+  <!--
+  Brad to fill in
+  -->
 
 ## [Date] \(DF + 1)
 - [ ] Create release branch and tag
@@ -154,7 +164,9 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   release process may require code changes and re-building the tarball.
   -->
     - [ ] Upload tarball to tmp online location
-      <!-- Brad -->
+      <!--
+      Brad to fill in
+      -->
 - [ ] Build Linux packages
   <!--
   Build the release Linux packages by running the
@@ -304,7 +316,9 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   this PR.
   -->
     - [ ] Near simultaneously with merge, push version button update to website
-      <!-- Brad -->
+      <!--
+      Brad to fill in
+      -->
     - [ ] Unfreeze main
       <!--
       Once the version data is updated to reflect the next pre-release, `main`
@@ -363,7 +377,9 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   line corresponding to the branch date of the release.
   -->
 - [ ] Stage website updates
-  <!-- Brad -->
+  <!--
+  Brad to fill in
+  -->
 
 ## [Date] \(RD)
 - [ ] Publish GitHub release
@@ -402,7 +418,9 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   update PR you prepared earlier.
   -->
 - [ ] Update website docs for the release
-  <!-- Brad -->
+  <!--
+  Brad to fill in
+  -->
 - [ ] Post release announcement to blog and social media
   <!--
   Merge the PR adding the release announcement post to the blog, and post the
@@ -421,7 +439,11 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 
 # [Dates] \(RD + 1)
 - [ ] Ensure sitemap is updated
-  <!-- Brad -->
+  <!--
+  Brad to fill in
+  -->
 - [ ] Ensure CLBG codes are up to date
-  <!-- Brad -->
+  <!--
+  Brad to fill in
+  -->
 - [ ] Pat yourself on the back :)
