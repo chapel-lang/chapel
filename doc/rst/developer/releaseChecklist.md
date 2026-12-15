@@ -35,7 +35,28 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 
 ## [Date] \(FF + 1)
 - [ ] Release-over-release performance triage
-  <!-- placeholder -->
+  <!--
+  This task is to make a best-effort at ensuring no performance regressions (or
+  even unappreciated performance improvements) have made it in during this
+  release cycle.
+
+  We have long run nightly performance testing on internal HPE resources, with
+  results published at https://chapel-lang.org/perf-nightly.html . How long
+  updates to these data will continue is uncertain, but at time of writing it
+  is still running, and in any case historical data should remain available. The
+  most important configurations to look at are:
+
+  | Name                           | Locality | Graphs                                                                                                |
+  |--------------------------------|----------|-------------------------------------------------------------------------------------------------------|
+  | chapcs                         | Single   | [[Performance Tracking](https://chapel-lang.org/perf/chapcs/?suite=performancetracking)]              |
+  | 16-node-apollo-hdr             | Multi    | [[Performance Tracking](https://chapel-lang.org/perf/16-node-apollo-hdr/?suite=performancetracking)]  |
+  | 16-node-hpe-cray-ex            | Multi    | [[Performance Tracking](https://chapel-lang.org/perf/16-node-hpe-cray-ex/?suite=performancetracking)] |
+  | arkouda.chapcs                 | Single   | [[All](https://chapel-lang.org/perf/arkouda/chapcs/?graphs=all)]                                      |
+  | arkouda.16-node-hpe-apollo-hdr | Multi    | [[All](https://chapel-lang.org/perf/arkouda/16-node-hpe-apollo-hdr/?graphs=all)]                      |
+
+  Outstanding unexpected performance gains or losses should be recorded in an
+  issue. If practical, losses should be resolved before the release.
+  -->
 
 ## [Date] \(CF)
 - [ ] Code Freeze
