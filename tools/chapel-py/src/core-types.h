@@ -195,10 +195,14 @@ struct ParamObject : public PythonClassWithContext<ParamObject, const chpl::type
   static constexpr const char* DocStr = "The base type of Chapel parameters (compile-time known values)";
 
   static PyObject* str(ParamObject* self);
+  static Py_hash_t hash(ParamObject* self);
+  static PyObject* richcompare(ParamObject* self, PyObject* other, int op);
 
   static PyTypeObject* configurePythonType() {
-    std::array<PyType_Slot, 1> extraSlots = {
+    std::array<PyType_Slot, 3> extraSlots = {
       PyType_Slot{Py_tp_str, (void*) ParamObject::str},
+      PyType_Slot{Py_tp_hash, (void*) ParamObject::hash},
+      PyType_Slot{Py_tp_richcompare, (void*) ParamObject::richcompare},
     };
     PyTypeObject* configuring = PythonClassWithContext<ParamObject, const chpl::types::Param*>::configurePythonType(Py_TPFLAGS_BASETYPE, extraSlots);
     return configuring;
