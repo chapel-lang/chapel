@@ -10,8 +10,8 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   -->
 - [ ] Update portability testing and package building versions
   <!--
-  This step is to PR an update the versions of the distributions that are tested
-  in portability testing, and that we build packages for.
+  This step is to PR an update to the versions of the distributions that are
+  tested in portability testing, and that we build packages for.
 
   The following places need to be updated as applicable:
   - `util/devel/test/portability/README-distro-timelines.txt`
@@ -22,15 +22,15 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
     (using the script `util/devel/test/portability/apptainer/extract-docs.py` as
     enforced by CI)
 
-  About what versions we want to support:
+  Notes about what versions to support:
   - EOL versions of distributions may be retired at will (even off release cycle
     if desired), and should be retired during this release step.
-  - During this step, we should also consider adding testing for any new distros
-    that have become popular.
-  - In general we support LTS releases until they are EOL.
-  - We don't bother with providing packages for non-LTS Ubuntu releases.
+  - During this step, consider adding testing for any new distros that have
+    become popular, or dropping distros that are no longer popular.
+  - In general, support LTS releases until they are EOL.
+  - Don't bother with providing packages for non-LTS Ubuntu releases.
   - If supporting a version gives us a lot of difficulty and we think it's
-    infeasible to work around, we can decide as a team to drop it early.
+    infeasible to work around, you may decide to drop it early.
   -->
 - [ ] Assemble draft of updates to CHANGES.md and CONTRIBUTORS.md
   <!--
@@ -107,8 +107,8 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   version numbers are correct and the pre-release tags are properly removed.
   This review can also be compared to previous PRs for this work.
 
-  Ideally, this PR should be merged after all code changes for the freeze are
-  in.
+  Ideally, this PR should be merged right after all code changes for the freeze
+  are in.
   -->
 
 ## [Date] \(DF)
@@ -129,12 +129,12 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 
   From a clean checkout of frozen `main`, the following commands should do it,
   assuming your remote is the default `origin`, and filling in appropriate
-  values in [square brackets]. For the `[version]`, use the short X.Y version
-  format as opposed to X.Y.Z, *unless* the patch version component Z is
-  something other than 0 in which case use X.Y.Z.
+  values in [square brackets]. For the `[short_version]`, use the short X.Y
+  version format as opposed to X.Y.Z -- _unless_ the patch version component Z
+  is something other than 0, in which case use X.Y.Z.
   ```sh
-  git branch release/[version]
-  git push origin release/[version]
+  git branch release/[short_version]
+  git push origin release/[short_version]
   git tag -a [X.Y.Z] -m "Chapel [X.Y.Z] ([Month] [Year])"
   git push origin [X.Y.Z]
   ```
@@ -144,11 +144,11 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   Create the release source tarball by running the
   [release-tarball.yml](https://github.com/chapel-lang/chapel/actions/workflows/release-tarball.yml)
   GitHub Actions workflow. Run the workflow from the release branch, and
-  specify the X.Y.Z release version. Download the resulting tarball Artifact
-  from the workflow run.
+  specify the full X.Y.Z release version. Download the resulting tarball
+  Artifact from the workflow run.
 
-  Make note of its SHA256 hash for later use, either by
-  copying the digest listed by GitHub, or by running `shasum -a 256 [tarball]`.
+  Make note of its SHA256 hash for later use, either by copying the digest
+  displayed by GitHub, or by running `shasum -a 256 [tarball]`.
 
   Perform validation of the tarball by installing Chapel from it, following the
   Quickstart instructions on the Chapel homepage
@@ -159,9 +159,10 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
    - `examples/hello.chpl`
    - `examples/hello3-datapar.chpl`
 
-  This tarball may be considered a "release candidate" tarball until we actually
-  publish it in the release. It's possible that issues discovered late in the
-  release process may require code changes and re-building the tarball.
+  This tarball may be considered and referred to as a "release candidate"
+  tarball, until we actually publish it in the release and it becomes "final"
+  or "official". It's possible that issues discovered late in the release
+  process may require code changes and re-building the tarball.
   -->
     - [ ] Upload tarball to tmp online location
       <!--
@@ -173,13 +174,13 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   [release-packages.yml](https://github.com/chapel-lang/chapel/actions/workflows/release-packages.yml)
   GitHub Actions workflow. Run the workflow from the release branch. Specify
   inputs as follows:
-   - chpl_version: Release version in X.Y.Z format.
-   - tarball_url_or_id: If using the tarball Artifact directly from GitHub
+   - `chpl_version`: Release version in X.Y.Z format.
+   - `tarball_url_or_id`: If using the tarball Artifact directly from GitHub
      Actions, it will not be possible for this job to download it by URL, so
      instead provide the Artifact's ID -- the numeric slug at the end of its
      URL. For a tarball hosted at any other online location, just provide its
      URL.
-  - package_version: 1, unless this is a re-spin of packages that had already
+  - `package_version`: 1, unless this is a re-spin of packages that had already
     been published for this release.
 
   Download all package Artifacts created by this workflow run, and ensure the
@@ -260,6 +261,9 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   to run. Make sure you do not merge or rebase the PR unless actually
   necessary, since that restarts the clock.
 
+  Look at previous release PRs for reference if needed. Leave it as a draft
+  until release day.
+
   (TODO: fill this in in more detail)
   Then, perform testing of the updated Spack package. Test the new latest
   version using a variety of package variants, including across different GPU
@@ -273,20 +277,20 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   [chapel-blog](https://github.com/chapel-lang/chapel-blog). See previous
   release announcements for examples. Title this so it ends up matching the
   https://chapel-lang.org/blog/posts/announcing-chapel-[X.Y]/ URL format we
-  assume. We rely on this so we know how to link to the blog post before it is
-  actually published.
+  assume. We rely on this so we can write links to the blog post from
+  elsewhere, before it is actually published.
 
-  Additionally, write up a short blurb to be used in our posts across all our
-  social media announcing the release. This should be brief to fit typical
-  social media post length (and attention span), a few hundred characters, and
-  link readers to the blog post for more details.
+  Additionally, write up a short blurb announcing the release, to be used in
+  posts across all our social media channels. This should be brief to fit
+  typical social media post length (and attention span), a few hundred
+  characters, and always link readers to the blog post for more details.
   -->
 
 ## [Date] \(DF + 5)
 - [ ] Update version number of main branch
   <!--
-  Update the version numbers in the code, from an official release with the
-  version of the release in progress to a pre-release state for the next
+  Update the version numbers in the code, from an official release at the
+  version of the release in progress, to a pre-release state for the next
   release.
 
   Update the following values in `CMakeLists.txt`:
@@ -296,7 +300,7 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 
   Then, rebuild the project with `make`, and the script
   `util/config/update-release-and-version-info` should update the remaining
-  files. The modified files should be
+  files. The modified files should be:
    - `CMakeLists.txt`
    - `doc/rst/conf.py`
    - `man/confchpl.rst`
@@ -322,8 +326,8 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
     - [ ] Unfreeze main
       <!--
       Once the version data is updated to reflect the next pre-release, `main`
-      can be considered unfrozen. The only task to do here is let other
-      developers know.
+      can be considered unfrozen, and PRs can start being merged again. The
+      only task to do here is let other developers know.
       -->
 
 ## [Date] \(DF + 6)
@@ -334,12 +338,13 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   release", then:
     - Select the tag corresponding to the new release
     - Title it like "Chapel [X.Y.Z] Release ([Season] [Year])"
-    - Fill in the release notes (description) field using the previous
-      release's as a template, with the exception of removing the release
+    - Fill in the release notes (description) field. Use the previous release's
+      text as a template, with the exception of removing the release
       announcment blog post link; this is added in a later step once the blog
       post is published, to break a circular dependency in links between these
       two.
-      - Make updates to the description as appropriate/desired.
+      - This is a good time to make any other updates to the description as
+        appropriate/desired.
     - Upload ("attach") the tarball to the release.
     - Hit the "Save draft" button.
   -->
@@ -347,19 +352,19 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
     <!--
     Upload ("attach") the Linux packages (downloaded from workflow Artifacts
     after being built earlier) to the draft release. This may take a while
-    depending on your internet connection speed. Then hit "Save draft", and
-    reload the page and ensure all the packages you uploaded actually made it
-    on there.
+    depending on your internet connection speed. Then hit "Save draft", reload
+    the page, and ensure all the packages you uploaded actually made it on
+    there.
     -->
 - [ ] Stage performance graph update PR
   <!--
   The Chapel repository has graphs that illustrate performance by release and
   the first PR is to help timestamp the current release. There are two files
   that need to be modified to include the new release date and version data:
-   - util/pastPerformance/testReleasesPerformance
+   - `util/pastPerformance/testReleasesPerformance`
      - Add an entry for the new release, using its _branch_ date for
        `CHPL_TEST_PERF_DATE`.
-   - util/test/perf/perfgraph.js
+   - `util/test/perf/perfgraph.js`
      - Add an entry for the new release, using the correct branch date and
        expected release date.
 
@@ -386,12 +391,12 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   <!--
   After this step, the new release is essentially considered "released". Hold
   off until you're comfortable with the finalized state of release artifacts,
-  and ready to complete the subsequent steps in quick succession (to the extent
-  practical).
+  and ready to complete the subsequent steps in relatively quick succession (to
+  the extent practical).
 
-  Navigate to the draft GitHub Release created for this release. Ensure all
-  attached binaries and the tarball reflect the latest version, if any
-  rebuilding had to be done. Hit the "Publish release" button.
+  Navigate to the draft GitHub Release created for this release. Ensure exactly
+  the latest copies of the binaries and tarball are attached, if any rebuilding
+  had to be done. Finally, hit the big "Publish release" button.
   -->
 - [ ] Publish images to DockerHub
   <!--
@@ -401,16 +406,16 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   specify the X.Y.Z release version.
 
   This workflow only re-tags an existing image with the release version. It
-  assumes there is already a published image built (and tagged) from the SHA of
-  the release branch, which should have occurred in a nightly run. If that did
-  not occur for any reason, it may be necessary to manually trigger a Docker
-  build (or full nightly run) at that SHA first.
+  assumes there is already a published image built from (and tagged with) the
+  SHA of the release branch, which should have occurred in a nightly run. If
+  that did not occur for any reason, it may be necessary to manually trigger a
+  Docker build (possibly via a full run of nightly checks) at that SHA first.
 
   Once the release workflow completes, update the description of the base
   Chapel image on DockerHub, visible at https://hub.docker.com/r/chapel/chapel
   . It should only be necessary to update the latest version mentioned in the
   description text, to the just-released version. This is also a good time to
-  make other (release-independent) changes if desired.
+  make other (release-independent) changes to the description, if desired.
   -->
 - [ ] Merge performance graph update PR
   <!--
@@ -429,12 +434,12 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   - [ ] Edit GitHub release text to include link to blog post
     <!--
     Edit the placeholder spot in the GitHub release's text to link to the
-    published release announcement blog post. This may just be the plain text
-    "release announcement" which can be made into a clickable link.
+    published release announcement blog post. (This spot may just be the plain
+    text "release announcement", which can be made into a clickable link.)
 
-    This is done as its own step because the release announcement blog post
-    and the GitHub release mutually link to each other, so the links have to
-    be made one at a time to avoid a temporary dead link.
+    This is done as its own step because the release announcement blog post and
+    the GitHub release mutually link to each other, so the links have to be
+    made one at a time to avoid publishing a (temporarily) broken link.
     -->
 
 # [Dates] \(RD + 1)
