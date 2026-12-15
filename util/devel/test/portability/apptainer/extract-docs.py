@@ -155,9 +155,9 @@ def extract_sdef_commands(sdef):
     return cmds
 
 
-def extract_script_ref_commands(vfile):
+def extract_script_ref_commands(pfile):
     cmds = []
-    with open(vfile) as file:
+    with open(pfile) as file:
         for line in file:
             line = line.strip()
             if "provision-scripts" in line:
@@ -232,8 +232,6 @@ def main():
             pfile = os.path.join(subpath, "provision.sh")
             if os.path.exists(sdef):
                 cmds = extract_sdef_commands(sdef)
-            elif os.path.exists(vfile):
-                cmds = extract_script_ref_commands(vfile)
             elif os.path.exists(pfile):
                 cmds = extract_script_ref_commands(pfile)
             else:
