@@ -204,7 +204,7 @@ async def test_type_query_type_inlays(resolver_client: LanguageClient):
             resolver_client,
             doc,
             rng((0, 0), endpos(file)),
-            [(pos((1, 29)), "eltType")],
+            [(pos((1, 29)), "eltType", False)],
         )
 
 
