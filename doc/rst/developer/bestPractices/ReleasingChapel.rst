@@ -28,7 +28,7 @@ helpful guide.
   tests in the spec.
 
   *Typically 1 week after FF.*
-- **Docs Freeze (DF)**: The date after which no documentation changes should be
+- **Doc Freeze (DF)**: The date after which no documentation changes should be
   merged in to main. At this point, the source tree should not change at all
   until after the release branch is cut and release artifacts have been
   generated.

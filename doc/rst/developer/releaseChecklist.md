@@ -106,7 +106,7 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   -->
 
 ## [Date] \(DF)
-- [ ] Remind developers it's Docs Freeze day
+- [ ] Remind developers it's Doc Freeze day
 - [ ] Finalize and merge updates to CHANGES.md and CONTRIBUTORS.md
   <!--
   Brad to fill in
