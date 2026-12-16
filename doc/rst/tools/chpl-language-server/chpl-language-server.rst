@@ -53,6 +53,11 @@ Core Features
 * Code Completion
    ``CLS`` provides limited code completion for symbols imported from modules
    or present in your code.
+* Type Highlighting
+   ``CLS`` provides semantic highlighting for references to and declarations of
+   user-defined types (e.g., records, classes, enums, and type aliases), so
+   editors can color them like built-in types. This can be disabled with
+   ``--no-type-highlighting``.
 
 Optional Features
 ^^^^^^^^^^^^^^^^^
