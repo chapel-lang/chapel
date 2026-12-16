@@ -158,8 +158,9 @@ jobs:
             docker exec --user chpl-tester --workdir ${{ github.workspace }}
             --env HOME=/home/chpl-tester --env COMM --env CHPL_MAKE_MAX_CPU_COUNT
             --env CHPL_NIGHTLY_DO_NOTHING --env NIGHTLY_TEST_SETTINGS
-            --env CI_SETUP --env CI_MAKE_TARGETS --env CI_TEST_PATHS
-            --env CI_START_TEST_ARGS --env CI_PARALLEL
+            --env CI_SETUP --env CI_MAKE_TARGETS --env CI_BUILD_STEPS --env CI_BUILD
+            --env CI_TEST_PATHS --env CI_START_TEST_ARGS --env CI_PARALLEL
+            --env GITHUB_OUTPUT
             ${{ env.SLURM_CONTROLLER }} bash -exuo pipefail {0}
           setup: |
             export CHPL_COMM="$COMM"
