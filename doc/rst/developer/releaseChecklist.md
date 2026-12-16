@@ -6,7 +6,7 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 ## [Date] \(FF)
 - [ ] Remind developers it's Feature Freeze day
 - [ ] Update portability testing and package building versions
-  <!--
+  <details><summary>Instructions</summary>
   This step is to PR an update to the versions of the distributions that are
   tested in portability testing, and that we build packages for.
 
@@ -28,15 +28,15 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   - Don't bother with providing packages for non-LTS Ubuntu releases.
   - If supporting a version gives us a lot of difficulty and we think it's
     infeasible to work around, you may decide to drop it early.
-  -->
+  </details>
 - [ ] Assemble draft of updates to CHANGES.md and CONTRIBUTORS.md
-  <!--
+  <details><summary>Instructions</summary>
   Brad to fill in
-  -->
+  </details>
 
 ## [Date] \(FF + 1)
 - [ ] Release-over-release performance triage
-  <!--
+  <details><summary>Instructions</summary>
   This task is to make a best-effort at ensuring no performance regressions (or
   even unappreciated performance improvements) have made it in during this
   release cycle.
@@ -57,12 +57,12 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 
   Outstanding unexpected performance gains or losses should be recorded in an
   issue. If practical, losses should be resolved before the release.
-  -->
+  </details>
 
 ## [Date] \(CF)
 - [ ] Remind developers it's Code Freeze day
 - [ ] Take careful stock of nightly testing status
-  <!--
+  <details><summary>Instructions</summary>
   Review the latest GitHub Actions nightly testing results, which should be
   posted to the ["Nightly Testing" topic on the Chapel
   Discourse](https://chapel.discourse.group/c/notifications/nightly-testing/26).
@@ -70,14 +70,14 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   sporadic/infrastructure issues that don't reflect issues with the code. In any
   case, resolve outstanding failures, or make the decision that they are
   acceptable to ship in the release.
-  -->
+  </details>
 - [ ] Complete any fixes needed for portability testing and package building
-  <!--
+  <details><summary>Instructions</summary>
   Ensure the PR from updating portability and package versions is merged, and
   that any outstanding failures it has caused are resolved.
-  -->
+  </details>
 - [ ] Remove pre-release numbers from the code
-  <!--
+  <details><summary>Instructions</summary>
   This step changes the sources to reflect an official release version, rather
   than being marked as pre-release.
 
@@ -103,18 +103,18 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 
   Ideally, this PR should be merged right after all code changes for the freeze
   are in.
-  -->
+  </details>
 
 ## [Date] \(DF)
 - [ ] Remind developers it's Doc Freeze day
 - [ ] Finalize and merge updates to CHANGES.md and CONTRIBUTORS.md
-  <!--
+  <details><summary>Instructions</summary>
   Brad to fill in
-  -->
+  </details>
 
 ## [Date] \(DF + 1)
 - [ ] Create release branch and tag
-  <!--
+  <details><summary>Instructions</summary>
   Create and push the release branch and release tag for the new release on the
   Chapel repo.
 
@@ -129,9 +129,9 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   git tag -a [X.Y.Z] -m "Chapel [X.Y.Z] ([Month] [Year])"
   git push origin [X.Y.Z]
   ```
-  -->
+  </details>
 - [ ] Create and validate release tarball
-  <!--
+  <details><summary>Instructions</summary>
   Create the release source tarball by running the
   [release-tarball.yml](https://github.com/chapel-lang/chapel/actions/workflows/release-tarball.yml)
   GitHub Actions workflow. Run the workflow from the release branch, and
@@ -154,13 +154,13 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   tarball, until we actually publish it in the release and it becomes "final"
   or "official". It's possible that issues discovered late in the release
   process may require code changes and re-building the tarball.
-  -->
+  </details>
     - [ ] Upload tarball to tmp online location
-      <!--
+      <details><summary>Instructions</summary>
       Brad to fill in
-      -->
+      </details>
 - [ ] Build Linux packages
-  <!--
+  <details><summary>Instructions</summary>
   Build the release Linux packages by running the
   [release-packages.yml](https://github.com/chapel-lang/chapel/actions/workflows/release-packages.yml)
   GitHub Actions workflow. Run the workflow from the release branch. Specify
@@ -176,9 +176,9 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 
   Download all package artifacts created by this workflow run, and ensure the
   expected number of them are present.
-  -->
+  </details>
 - [ ] Stage Homebrew update PR
-  <!--
+  <details><summary>Instructions</summary>
   Create a _draft_ PR updating the copy of the Chapel formula in
   [homebrew-core](https://github.com/Homebrew/homebrew-core). The OP should
   also state that this is a draft, and when it is expected to be finalized
@@ -204,9 +204,9 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 
   Leave it as a draft until release day, then mark as "ready for review" and
   edit the OP to no longer indicate it is a draft.
-  -->
+  </details>
 - [ ] Stage Spack update PR
-  <!--
+  <details><summary>Instructions</summary>
   Similar to Homebrew, create a _draft_ PR updating the copy of the Chapel
   package in [spack-packages](https://github.com/spack/spack-packages). The OP
   should also state that this is a draft, and when it is expected to be
@@ -266,11 +266,11 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   Then, perform testing of the updated Spack package. Test the new latest
   version using a variety of package variants, including across different GPU
   hardware if possible.
-  -->
+  </details>
 
 ## [Date] \(DF + 4)
 - [ ] Draft release announcement blog post and social media blurb
-  <!--
+  <details><summary>Instructions</summary>
   Start drafting the release announcement blog post, on a PR to
   [chapel-blog](https://github.com/chapel-lang/chapel-blog). See previous
   release announcements for examples. Title this so it ends up matching the
@@ -282,11 +282,11 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   posts across all our social media channels. This should be brief to fit
   typical social media post length (and attention span), a few hundred
   characters, and always link readers to the blog post for more details.
-  -->
+  </details>
 
 ## [Date] \(DF + 5)
 - [ ] Update version number of main branch
-  <!--
+  <details><summary>Instructions</summary>
   Update the version numbers in the code, from an official release at the
   version of the release in progress, to a pre-release state for the next
   release.
@@ -316,21 +316,21 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 
   Wait until ready to make the version button update simultaneously, then merge
   this PR.
-  -->
+  </details>
     - [ ] Near simultaneously with merge, push version button update to website
-      <!--
+      <details><summary>Instructions</summary>
       Brad to fill in
-      -->
+      </details>
     - [ ] Unfreeze main
-      <!--
+      <details><summary>Instructions</summary>
       Once the version data is updated to reflect the next pre-release, `main`
       can be considered unfrozen, and PRs can start being merged again. The
       only task to do here is let other developers know.
-      -->
+      </details>
 
 ## [Date] \(DF + 6)
 - [ ] Stage draft GitHub release
-  <!--
+  <details><summary>Instructions</summary>
   From the [GitHub Releases
   page](https://github.com/chapel-lang/chapel/releases), click "Draft a new
   release", then:
@@ -345,17 +345,17 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
         appropriate/desired.
     - Upload ("attach") the tarball to the release.
     - Hit the "Save draft" button.
-  -->
+  </details>
   - [ ] Upload Linux packages
-    <!--
+    <details><summary>Instructions</summary>
     Upload ("attach") the Linux packages (downloaded from workflow artifacts
     after being built earlier) to the draft release. This may take a while
     depending on your internet connection speed. Then hit "Save draft", reload
     the page, and ensure all the packages you uploaded actually made it on
     there.
-    -->
+    </details>
 - [ ] Stage performance graph update PR
-  <!--
+  <details><summary>Instructions</summary>
   The Chapel repository has graphs that illustrate performance by release and
   the first PR is to help timestamp the current release. There are two files
   that need to be modified to include the new release date and version data:
@@ -378,15 +378,15 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 
   Ensure there are no errors, and that the performance graphs render a vertical
   line corresponding to the branch date of the release.
-  -->
+  </details>
 - [ ] Stage website updates
-  <!--
+  <details><summary>Instructions</summary>
   Brad to fill in
-  -->
+  </details>
 
 ## [Date] \(RD)
 - [ ] Publish GitHub release
-  <!--
+  <details><summary>Instructions</summary>
   After this step, the new release is essentially considered "released". Hold
   off until you're comfortable with the finalized state of release artifacts,
   and ready to complete the subsequent steps in relatively quick succession (to
@@ -395,9 +395,9 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   Navigate to the draft GitHub Release created for this release. Ensure exactly
   the latest copies of the binaries and tarball are attached, if any rebuilding
   had to be done. Finally, hit the big "Publish release" button.
-  -->
+  </details>
 - [ ] Publish images to DockerHub
-  <!--
+  <details><summary>Instructions</summary>
   Run the
   [release-docker.yml](https://github.com/chapel-lang/chapel/actions/workflows/release-docker.yml)
   GitHub Actions workflow. Run the workflow from the release branch, and
@@ -414,23 +414,23 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   . It should only be necessary to update the latest version mentioned in the
   description text, to the just-released version. This is also a good time to
   make other (release-independent) changes to the description, if desired.
-  -->
+  </details>
 - [ ] Merge performance graph update PR
-  <!--
+  <details><summary>Instructions</summary>
   Check that the dates used in it are still correct, then merge the perf graph
   update PR you prepared earlier.
-  -->
+  </details>
 - [ ] Update website docs for the release
-  <!--
+  <details><summary>Instructions</summary>
   Brad to fill in
-  -->
+  </details>
 - [ ] Post release announcement to blog and social media
-  <!--
+  <details><summary>Instructions</summary>
   Merge the PR adding the release announcement post to the blog, and post the
   release blurb to all social media channels we have.
-  -->
+  </details>
   - [ ] Edit GitHub release text to include link to blog post
-    <!--
+    <details><summary>Instructions</summary>
     Edit the placeholder spot in the GitHub release's text to link to the
     published release announcement blog post. (This spot may just be the plain
     text "release announcement", which can be made into a clickable link.)
@@ -438,18 +438,18 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
     This is done as its own step because the release announcement blog post and
     the GitHub release mutually link to each other, so the links have to be
     made one at a time to avoid publishing a (temporarily) broken link.
-    -->
+    </details>
 
 # [Dates] \(RD + 1)
 - [ ] Ensure sitemap is updated
-  <!--
+  <details><summary>Instructions</summary>
   Brad to fill in
-  -->
+  </details>
 - [ ] Ensure CLBG codes are up to date
-  <!--
+  <details><summary>Instructions</summary>
   Brad to fill in
-  -->
+  </details>
 - [ ] Pat yourself on the back :)
-  <!--
+  <details><summary>Instructions</summary>
   Congratulations on the successful release!
-  -->
+  </details>
