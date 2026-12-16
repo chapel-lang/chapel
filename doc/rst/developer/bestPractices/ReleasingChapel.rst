@@ -1,7 +1,7 @@
 .. _best-practices-releasing-chapel:
 
-How to make a new release of Chapel
-===================================
+Releasing Chapel
+================
 
 The process for creating a new Chapel release is documented in
 doc/rst/developer/releaseChecklist.md . This document can be used as a template
