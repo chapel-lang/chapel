@@ -141,15 +141,9 @@ The following features are extra visual aids:
 |                | create concrete instantiations with        |                                             |
 |                | "regular" (default-rectangular) arrays.    |                                             |
 +----------------+--------------------------------------------+---------------------------------------------+
-| Common         | When generic functions are instantiated    | ``--common-inlays`` (default),              |
-| Instantiation  | with multiple different types, ``CLS`` can | ``--no-common-inlays``                      |
-| Inlays         | show type inlays even for the generic      |                                             |
-|                | version of the function, by finding the    |                                             |
-|                | set of inlays shared between all           |                                             |
-|                | instantiations of the function.            |                                             |
-|                |                                            |                                             |
-|                | Affects type, param, and return type       |                                             |
-|                | inlays.                                    |                                             |
+| Common         | In the generic view of a function,         | ``--common-inlays`` (default),              |
+| Instantiation  | ``CLS`` can show ``type`` and ``param``    | ``--no-common-inlays``                      |
+| Inlays         | that are common across instantiations.     |                                             |
 +----------------+--------------------------------------------+---------------------------------------------+
 
 Additionally, some of the above features can be tweaked.

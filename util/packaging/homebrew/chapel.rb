@@ -3,21 +3,20 @@ class Chapel < Formula
 
   desc "Programming language for productive parallel computing at scale"
   homepage "https://chapel-lang.org/"
-  url "https://github.com/chapel-lang/chapel/releases/download/2.10.0/chapel-2.10.0.tar.gz"
-  sha256 "55234b391e32757fbdcf78a4c9517a1f0f8075e4d73a68005fc4ac251ef6b5d4"
+  url "https://github.com/chapel-lang/chapel/releases/download/2.11.0/chapel-2.11.0.tar.gz"
+  sha256 "f2d1da4c61eeb3d94e5b24710689fd40c167f2c81a123a90bde7b5d063562884"
   license "Apache-2.0"
   head "https://github.com/chapel-lang/chapel.git", branch: "main"
 
   no_autobump! because: :bumped_by_upstream
 
   bottle do
-    rebuild 2
-    manifest_sha256 "178fcdda7ea485bd906c636dfd6d867bb7501303d094345c76c23bee6ffa6283"
-    sha256 arm64_golden_gate: "59549032631c26d35f8a64f205567cf464920d10d2d05ca2135dcc9deb12e58f"
-    sha256 arm64_tahoe:       "6d7150b2167d782d5acb76bb5199635350b89214e1b3a18bee94d16a0c7c164b"
-    sha256 arm64_sequoia:     "0ef4c68e02e3448cdb945a0232b564f1b69fd3cf9006283222d43e364c4570b3"
-    sha256 arm64_linux:       "18a8f30af1598804a05666993f2195429236b7bacfcf09eda1554639f86f7ef4"
-    sha256 x86_64_linux:      "7406db8c862876d935da0d05cc690187f2dfc467a231af2ca2de8663218c34f7"
+    manifest_sha256 "594562c3702694eaf5d27027ad1e3d03e02680cb6b268958fc14acd003d50953"
+    sha256 arm64_golden_gate: "ed5c58dc8c45515cd39b22fa996b4deefaec33676f425bc7c539f90b323ff9e1"
+    sha256 arm64_tahoe:       "0f61be4ab8c4a66d938ae5b062fa2afd46e3db17563c2ca0dde235bfed0bd544"
+    sha256 arm64_sequoia:     "d0ee5da5a60d7d1e8aa289ae4316c5e2f91c13a63b48f7417426ff144ceadf7a"
+    sha256 arm64_linux:       "0c8af29cd7d2ddc6a5868d91a15eb2926a4c17e8909ea01a7bc1593a3ed837c9"
+    sha256 x86_64_linux:      "822b084e600c29c212114406d8d9ee8ff014dfd7e08805e6ea2fa936f4d52f11"
   end
 
   depends_on "cmake"
@@ -94,6 +93,15 @@ class Chapel < Formula
       EOS
     end
 
+    gasnet_substrates = ["udp", "smp"]
+    gasnet_cfg_options = "--disable-auto-conduit-detect --enable-udp --enable-smp"
+    # By default GASNet uses POSIX shared memory, which lives in /dev/shm.
+    # On Linux this is frequently too small (e.g. 64MB in Docker containers),
+    # which starves the GASNet segment. Use SystemV shared memory instead.
+    # macOS has no /dev/shm and very small default SystemV limits, so keep
+    # the POSIX default there.
+    gasnet_cfg_options += " --disable-pshm-posix --enable-pshm-sysv" if OS.linux?
+
     # Must be built from within CHPL_HOME to prevent build bugs.
     # https://github.com/Homebrew/legacy-homebrew/pull/35166
     cd libexec do
@@ -103,15 +111,17 @@ class Chapel < Formula
           with_env(CHPL_LIB_PIC: lib_pic, CHPL_TARGET_COMPILER: target_compiler) do
             system "make"
 
-            # gnu with GASNet requires https://github.com/chapel-lang/chapel/pull/27652
+            # gnu with GASNet requires https://github.com/chapel-lang/chapel/issues/27652
             next if target_compiler == "gnu"
 
-            with_env(
-              CHPL_COMM:               "gasnet",
-              CHPL_COMM_SUBSTRATE:     "udp",
-              CHPL_GASNET_CFG_OPTIONS: "--disable-auto-conduit-detect --enable-udp",
-            ) do
-              system "make"
+            gasnet_substrates.each do |substrate|
+              with_env(
+                CHPL_COMM:               "gasnet",
+                CHPL_COMM_SUBSTRATE:     substrate,
+                CHPL_GASNET_CFG_OPTIONS: gasnet_cfg_options,
+              ) do
+                system "make"
+              end
             end
           end
         end
@@ -185,8 +195,14 @@ class Chapel < Formula
 
   def caveats
     <<~EOS
-      By default, compiled Chapel programs will be single-locale only.
-      To compile and run multi-locale Chapel programs locally:
+      By default, compiled Chapel programs will be single-locale only. There are
+      two ways to compile and run multi-locale Chapel programs locally:
+
+      Compile your program with:
+        `chpl --comm=gasnet --comm-substrate=smp`
+      And then run it normally.
+
+      OR
 
       Compile your program with:
         `chpl --comm=gasnet --comm-substrate=udp`
@@ -211,7 +227,7 @@ class Chapel < Formula
         ["llvm", cbackend].each do |target_compiler|
           with_env(CHPL_LIB_PIC: lib_pic, CHPL_TARGET_COMPILER: target_compiler) do
             system "util/test/checkChplInstall"
-            # gnu with GASNet requires https://github.com/chapel-lang/chapel/pull/27652
+            # gnu with GASNet requires https://github.com/chapel-lang/chapel/issues/27652
             next if target_compiler == "gnu"
 
             with_env(
@@ -223,6 +239,15 @@ class Chapel < Formula
               GASNET_MASTERIP:        "127.0.0.1",
               GASNET_WORKERIP:        "127.0.0.0",
               CHPL_RT_OVERSUBSCRIBED: "yes",
+            ) do
+              system "util/test/checkChplInstall"
+            end
+            # smp co-locales each need their own core, and CI runners may only
+            # have 2 cores, so cap the number of locales
+            with_env(
+              CHPL_COMM:              "gasnet",
+              CHPL_COMM_SUBSTRATE:    "smp",
+              CHPL_CHECK_MAX_LOCALES: "2",
             ) do
               system "util/test/checkChplInstall"
             end
