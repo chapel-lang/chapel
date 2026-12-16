@@ -135,6 +135,13 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   git tag -a [X.Y.Z] -m "Chapel [X.Y.Z] ([Month] [Year])"
   git push origin [X.Y.Z]
   ```
+
+  If for any reason the release code needs to be updated (breaking freeze)
+  after the branch and tag have already been made, repeat the above steps,
+  adding the `-f` (force) flag to the `git tag` and `git push` of that tag to
+  overwrite the previous value. (It should not be necessary to force-push the
+  branch, since changes should just be added as new commits on top of the
+  existing branch.)
   </details>
 - [ ] Create and validate release tarball
   <details><summary>Instructions</summary>
