@@ -155,10 +155,10 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   or "official". It's possible that issues discovered late in the release
   process may require code changes and re-building the tarball.
   </details>
-    - [ ] Upload tarball to tmp online location
-      <details><summary>Instructions</summary>
-      Brad to fill in
-      </details>
+- [ ] Upload tarball to tmp online location
+  <details><summary>Instructions</summary>
+  Brad to fill in
+  </details>
 - [ ] Build Linux packages
   <details><summary>Instructions</summary>
   Build the release Linux packages by running the
@@ -317,16 +317,16 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   Wait until ready to make the version button update simultaneously, then merge
   this PR.
   </details>
-    - [ ] Near simultaneously with merge, push version button update to website
-      <details><summary>Instructions</summary>
-      Brad to fill in
-      </details>
-    - [ ] Unfreeze main
-      <details><summary>Instructions</summary>
-      Once the version data is updated to reflect the next pre-release, `main`
-      can be considered unfrozen, and PRs can start being merged again. The
-      only task to do here is let other developers know.
-      </details>
+- [ ] Near simultaneously with merge, push version button update to website
+  <details><summary>Instructions</summary>
+  Brad to fill in
+  </details>
+- [ ] Unfreeze main
+  <details><summary>Instructions</summary>
+  Once the version data is updated to reflect the next pre-release, `main`
+  can be considered unfrozen, and PRs can start being merged again. The
+  only task to do here is let other developers know.
+  </details>
 
 ## [Date] \(DF + 6)
 - [ ] Stage draft GitHub release
