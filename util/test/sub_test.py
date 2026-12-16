@@ -3118,7 +3118,7 @@ def run_test(test_args, testname, out=sys.stdout):
 
                 orig_exec_output = None
                 if prediff or TA.globalPrediff or TA.systemPrediffs:
-                    orig_exec_output = (pre_exec_to_write, output_to_write)
+                    orig_exec_output = (pre_exec_output, output)
 
                 if not exectimeout and not launcher_error:
                     if TA.systemPrediffs:
