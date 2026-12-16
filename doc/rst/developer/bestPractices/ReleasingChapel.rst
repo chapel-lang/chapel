@@ -13,15 +13,19 @@ checklist items.
 
 The steps make reference to the following named dates, which should be decided
 on when planning a new release. They are not strictly needed if there is no set
-deadline or expected timeframe for the release process, but may be a helpful
-guide.
+deadline or expected timeframe for the release process, but they may be a
+helpful guide.
 
 - **Feature Freeze (FF)**: The date after which no new "features" should be
-  merged in to main.
+  merged in to main. Typically, these are considered to encompass new
+  capabilities as well as changes/enhancements to existing capabilities that
+  are not bug fixes.
 
   *Marks the beginning of the release process.*
-- **Code Freeze (CF)**: The date after which no code changes (excluding
-  documentation) should be merged in to main, ideally including bugfixes.
+- **Code Freeze (CF)**: The date after which no code changes should be merged
+  in to main, ideally including bugfixes. This excludes most documentation, but
+  includes documentation which affects testing, such as primers and executable
+  tests in the spec.
 
   *Typically 1 week after FF.*
 - **Docs Freeze (DF)**: The date after which no documentation changes should be
