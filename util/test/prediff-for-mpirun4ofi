@@ -80,9 +80,7 @@ But I couldn't open the help file:
 outfname = sys.argv[2]
 with open(outfname, "rb") as f:
     outText = f.read()
-# replace nul bytes
-outText = outText.replace(b"\0", b"")
 for m in msgs:
-    outText = re.sub(m, b"", outText, flags=re.MULTILINE)
+    outText = re.sub(m + rb"\x00?", b"", outText, flags=re.MULTILINE)
 with open(outfname, "wb") as f:
     f.write(outText)
