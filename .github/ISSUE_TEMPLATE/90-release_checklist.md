@@ -1,3 +1,9 @@
+---
+name: Release Checklist
+about: Checklist steps and instructions to follow when making a new Chapel release.
+title: '[Release Checklist]: '
+---
+
 # Chapel X.Y.Z Release Checklist
 This is the release checklist for the [X.Y.Z] release, planned to go out on
 [release date].
