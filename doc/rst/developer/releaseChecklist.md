@@ -4,10 +4,7 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
 
 
 ## [Date] \(FF)
-- [ ] Feature Freeze
-  <!--
-  Nothing in particular to do for it, except let other developers know.
-  -->
+- [ ] Remind developers it's Feature Freeze day
 - [ ] Update portability testing and package building versions
   <!--
   This step is to PR an update to the versions of the distributions that are
@@ -63,10 +60,7 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   -->
 
 ## [Date] \(CF)
-- [ ] Code Freeze
-  <!--
-  Nothing in particular to do for it, except let other developers know.
-  -->
+- [ ] Remind developers it's Code Freeze day
 - [ ] Take careful stock of nightly testing status
   <!--
   Review the latest GitHub Actions nightly testing results, which should be
@@ -112,10 +106,7 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   -->
 
 ## [Date] \(DF)
-- [ ] Docs Freeze
-  <!--
-  Nothing in particular to do for it, except let other developers know.
-  -->
+- [ ] Remind developers it's Docs Freeze day
 - [ ] Finalize and merge updates to CHANGES.md and CONTRIBUTORS.md
   <!--
   Brad to fill in
@@ -145,7 +136,7 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   [release-tarball.yml](https://github.com/chapel-lang/chapel/actions/workflows/release-tarball.yml)
   GitHub Actions workflow. Run the workflow from the release branch, and
   specify the full X.Y.Z release version. Download the resulting tarball
-  Artifact from the workflow run.
+  artifact from the workflow run.
 
   Make note of its SHA256 hash for later use, either by copying the digest
   displayed by GitHub, or by running `shasum -a 256 [tarball]`.
@@ -175,21 +166,23 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   GitHub Actions workflow. Run the workflow from the release branch. Specify
   inputs as follows:
    - `chpl_version`: Release version in X.Y.Z format.
-   - `tarball_url_or_id`: If using the tarball Artifact directly from GitHub
+   - `tarball_url_or_id`: If using the tarball artifact directly from GitHub
      Actions, it will not be possible for this job to download it by URL, so
-     instead provide the Artifact's ID -- the numeric slug at the end of its
+     instead provide the artifact's ID -- the numeric slug at the end of its
      URL. For a tarball hosted at any other online location, just provide its
      URL.
   - `package_version`: 1, unless this is a re-spin of packages that had already
     been published for this release.
 
-  Download all package Artifacts created by this workflow run, and ensure the
+  Download all package artifacts created by this workflow run, and ensure the
   expected number of them are present.
   -->
 - [ ] Stage Homebrew update PR
   <!--
-  Create a clearly-marked draft PR updating the copy of the Chapel formula in
-  [homebrew-core](https://github.com/Homebrew/homebrew-core).
+  Create a _draft_ PR updating the copy of the Chapel formula in
+  [homebrew-core](https://github.com/Homebrew/homebrew-core). The OP should
+  also state that this is a draft, and when it is expected to be finalized
+  (release day).
 
   This draft PR should include:
    - Updating the URL and SHA256 of the source tarball to that of the candidate
@@ -207,14 +200,17 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
      make refinements.
 
   Follow Homebrew's contributor instructions on PR contents and expected local
-  testing. Look at previous release PRs for reference if needed. Leave it as a
-  draft until release day.
+  testing. Look at previous release PRs for reference if needed.
+
+  Leave it as a draft until release day, then mark as "ready for review" and
+  edit the OP to no longer indicate it is a draft.
   -->
 - [ ] Stage Spack update PR
   <!--
-  Similar to Homebrew, create a clearly-marked draft PR updating the copy of
-  the Chapel package in
-  [spack-packages](https://github.com/spack/spack-packages).
+  Similar to Homebrew, create a _draft_ PR updating the copy of the Chapel
+  package in [spack-packages](https://github.com/spack/spack-packages). The OP
+  should also state that this is a draft, and when it is expected to be
+  finalized (release day).
 
   Generally required changes for this draft PR are:
    - Add a new `version` entry for the new release.
@@ -261,8 +257,10 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   to run. Make sure you do not merge or rebase the PR unless actually
   necessary, since that restarts the clock.
 
-  Look at previous release PRs for reference if needed. Leave it as a draft
-  until release day.
+  Look at previous release PRs for reference if needed.
+
+  Leave it as a draft until release day, then edit the OP to no longer indicate
+  it is a draft.
 
   (TODO: fill this in in more detail)
   Then, perform testing of the updated Spack package. Test the new latest
@@ -350,7 +348,7 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   -->
   - [ ] Upload Linux packages
     <!--
-    Upload ("attach") the Linux packages (downloaded from workflow Artifacts
+    Upload ("attach") the Linux packages (downloaded from workflow artifacts
     after being built earlier) to the draft release. This may take a while
     depending on your internet connection speed. Then hit "Save draft", reload
     the page, and ensure all the packages you uploaded actually made it on
