@@ -264,6 +264,30 @@ PyObject* ParamObject::str(ParamObject* self) {
   return Py_BuildValue("s", typeString.c_str());
 }
 
+Py_hash_t ParamObject::hash(ParamObject* self) {
+  if (!self->value_) {
+    raiseExceptionForIncorrectlyConstructedType("Param");
+    return -1;
+  }
+  return reinterpret_cast<Py_hash_t>(self->value_);
+}
+
+PyObject* ParamObject::richcompare(ParamObject* self, PyObject* other, int op) {
+  if (!PyObject_TypeCheck(other, ParamObject::PythonType) ||
+      (op != Py_EQ && op != Py_NE)) {
+    Py_RETURN_NOTIMPLEMENTED;
+  }
+
+  auto otherParam = (ParamObject*) other;
+  if (!self->value_ || !otherParam->value_) {
+    raiseExceptionForIncorrectlyConstructedType("Param");
+    return nullptr;
+  }
+
+  // Dyno interns param values, so compare the wrapped pointers.
+  Py_RETURN_RICHCOMPARE(self->value_, otherParam->value_, op);
+}
+
 PyObject* TypedSignatureObject::str(TypedSignatureObject* self) {
   if (!self->value_.signature) {
     raiseExceptionForIncorrectlyConstructedType("TypedSignature");

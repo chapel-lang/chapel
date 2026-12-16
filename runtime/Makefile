@@ -31,7 +31,7 @@ CHPL_ENV_HEADER_ROOT_DIR=$(CHPL_MAKE_HOME)/runtime/include/gen
 CHPL_ENV_HEADER_DIR=$(CHPL_ENV_HEADER_ROOT_DIR)/$(CHPL_MAKE_RUNTIME_SUBDIR)
 CHPL_ENV_HEADER=$(CHPL_ENV_HEADER_DIR)/chpl-env-gen.h
 
-all: $(CHPL_ENV_HEADER) third-party-pkgs all.helpme
+all: third-party-pkgs $(CHPL_ENV_HEADER) all.helpme
 
 depend:
 
@@ -54,14 +54,19 @@ endif
 
 # save output of printchplenv into #defines but munge away
 # characters that can't be in #defines
-$(CHPL_ENV_HEADER): $(CHPL_MAKE_HOME)/util/printchplenv \
-                    $(CHPL_MAKE_HOME)/util/chplenv/* \
-                    $(CHPL_MAKE_HOME)/util/config/gen-chpl-env-header.py
+#
+# Build the third-party packages first: some values come from them (e.g.,
+# CHPL_TARGET_LD from GASNet's '.pc' file). Regenerate on every build, but
+# only replace the header if it changed to avoid recompiling the runtime.
+$(CHPL_ENV_HEADER): FORCE | third-party-pkgs
 	@mkdir -p $(CHPL_ENV_HEADER_DIR)
-	@echo "Generating $(CHPL_ENV_HEADER)"
 	@$(CHPL_MAKE_HOME)/util/config/gen-chpl-env-header.py \
 		$(CHPL_ENV_HEADER_TEMPLATE) \
-		$(CHPL_ENV_HEADER)
+		$(CHPL_ENV_HEADER).incoming
+	@$(CHPL_MAKE_PYTHON) $(CHPL_MAKE_HOME)/util/config/update-if-different \
+		--update $(CHPL_ENV_HEADER) $(CHPL_ENV_HEADER).incoming
+
+FORCE:
 
 THIRD_PARTY_PKGS = $(shell $(CHPL_MAKE_PYTHON) $(CHPL_MAKE_HOME)/util/chplenv/third-party-pkgs)
 # NOTE: If any of these builds fail, we won't stop building
