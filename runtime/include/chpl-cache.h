@@ -67,7 +67,7 @@ void chpl_cache_warn_if_disabled(void) {
 // Check if the remote cache is able to be used based on the runtime environment
 // and task migration capabilities.
 //
-// this does NOTE chec if the program was compiled with --cache-remote enabled.
+// this does NOT checK if the program was compiled with --cache-remote enabled.
 // use chpl_cache_enabled_for_runtime() to check if the cache is actually
 // turned on
 static inline

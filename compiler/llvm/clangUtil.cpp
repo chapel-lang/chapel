@@ -3235,6 +3235,8 @@ void runClang(const char* just_parse_filename) {
 #endif
 
     {
+      // generate and include the communication dispatch header file
+      // for cached GETs/PUTs
       std::string commHeaderFilename =
         genIntermediateFilename("chpl-gen-comm-dispatch.h");
       FILE* fp = openfile(commHeaderFilename.c_str(), "w");
