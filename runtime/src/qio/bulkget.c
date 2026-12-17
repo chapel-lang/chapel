@@ -20,7 +20,7 @@
 
 #include "chplrt.h"
 #include "chpl-comm.h"
-#include "chpl-comm-compiler-macros.h"
+#include "chpl-cached-comm-macros.h"
 #include "chpl-linefile-support.h"
 
 #include "bulkget.h"
@@ -39,8 +39,8 @@ qbytes_t* bulk_get_bytes(int64_t src_locale, qbytes_t* src_addr)
   memset(&tmp, 0, sizeof(qbytes_t));
 
   // First, get the length and local pointer to the bytes.
-  chpl_gen_comm_get(&tmp, src_locale, src_addr, sizeof(qbytes_t),
-                    CHPL_COMM_UNKNOWN_ID, -1, CHPL_FILE_IDX_INTERNAL);
+  chpl_cached_comm_get(&tmp, src_locale, src_addr, sizeof(qbytes_t),
+                       CHPL_COMM_UNKNOWN_ID, -1, CHPL_FILE_IDX_INTERNAL);
   src_len = tmp.len;
   src_data = tmp.data;
 
@@ -53,9 +53,9 @@ qbytes_t* bulk_get_bytes(int64_t src_locale, qbytes_t* src_addr)
 
   // Next, get the data itself.
   if( src_data ) {
-    chpl_gen_comm_get(ret->data, src_locale, src_data,
-                      sizeof(uint8_t) * src_len,
-                      CHPL_COMM_UNKNOWN_ID, -1, CHPL_FILE_IDX_INTERNAL);
+    chpl_cached_comm_get(ret->data, src_locale, src_data,
+                         sizeof(uint8_t) * src_len,
+                         CHPL_COMM_UNKNOWN_ID, -1, CHPL_FILE_IDX_INTERNAL);
   }
 
   // Great! All done.
@@ -88,11 +88,11 @@ qioerr bulk_put_buffer(int64_t dst_locale, void* dst_addr, int64_t dst_len,
 
     // TODO -- note -- technically, this should be gasnet_put_bulk,
     // since we don't want to require src/dst to have a particular alignment.
-    chpl_gen_comm_put( iov[i].iov_base,
-                       dst_locale,
-                       PTR_ADDBYTES(dst_addr, j),
-                       sizeof(uint8_t)*iov[i].iov_len,
-                       CHPL_COMM_UNKNOWN_ID, -1, CHPL_FILE_IDX_INTERNAL);
+    chpl_cached_comm_put( iov[i].iov_base,
+                          dst_locale,
+                          PTR_ADDBYTES(dst_addr, j),
+                          sizeof(uint8_t)*iov[i].iov_len,
+                          CHPL_COMM_UNKNOWN_ID, -1, CHPL_FILE_IDX_INTERNAL);
 
     j += iov[i].iov_len;
   }
