@@ -232,6 +232,7 @@ jobs:
             --env CHPL_NIGHTLY_DO_NOTHING --env NIGHTLY_TEST_SETTINGS
             --env CI_SETUP --env CI_MAKE_TARGETS --env CI_TEST_PATHS
             --env CI_START_TEST_ARGS --env CI_PARALLEL
+            --env CI_BUILD --env CI_BUILD_STEPS --env GITHUB_OUTPUT
             ${{ env.SLURM_CONTROLLER }} bash -exuo pipefail {0}
           setup: |
             export CHPL_COMM="$COMM"
