@@ -6,7 +6,6 @@ inputs:
     description: Shell command for the build and test step, including the {0} script placeholder
     required: false
     # note: no -x, its not actually that useful here and there is plenty of other output
-
     default: "bash -euo pipefail {0}"
   setup:
     description: >-
@@ -128,7 +127,7 @@ runs:
         exit "$test_status"
     - name: add failures to email addendum
       id: email-addendum
-      if: ${{ !cancelled() && inputs.email-summary == 'true' }}
+      if: ${{ !cancelled() }}
       shell: bash -euo pipefail {0}
       env:
         FAILURE_EMAIL_ADDENDUM: ${{ runner.temp }}/failure-email-addendum-${{ job.check_run_id }}.md
