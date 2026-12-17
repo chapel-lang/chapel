@@ -13,10 +13,6 @@ An edition is a named version of the language.  It is selected with the
 ``--edition`` compilation flag.  When ``--edition`` is not specified, the
 default edition is used.
 
-Editions provide a way for breaking changes to be introduced deliberately.
-Users who want to adopt a new behavior can opt into an edition that contains
-it, while other users can continue to compile with an edition that preserves
-the previous behavior.
 
 Current Editions
 ----------------
@@ -98,21 +94,25 @@ edition being considered old and that edition having its support removed.
 What Kinds of Changes Are Subject to Editions?
 ----------------------------------------------
 
-Editions define the state of the language at a point in time, so breaking
-changes to stable code should be associated with an edition.  A feature is
-considered stable if it is not marked unstable (either directly or indirectly
-by being included in a module that is marked unstable).
+Editions define the state of the language at a point in time.  Code that uses
+only stable features of a given edition should continue to work the same way
+across compiler releases that support that edition (barring bugs).  Breaking
+changes to stable features are made in a new edition rather than changing the
+behavior of an existing one.
+
+A feature is considered stable if it is not marked unstable (either directly or
+indirectly by being included in a module that is marked unstable).
 
 **Breaking changes** (subject to the editions process):
 
-* altering the behavior of a stable feature
-* removal of a stable feature
+  * altering the behavior of a stable feature
+  * removal of a stable feature
 
 **Non-breaking changes** (generally not subject to the editions process):
 
-* altering the behavior of an unstable feature
-* deprecation or removal of an unstable feature
-* addition of a new feature
+  * altering the behavior of an unstable feature
+  * deprecation or removal of an unstable feature
+  * addition of a new feature
 
 .. note::
 
@@ -125,52 +125,37 @@ The following scenarios illustrate how these categories apply in practice:
 
 * **Changing the behavior of a stable feature** (*breaking change*):
 
-  A stable feature should only have its behavior change in the ``preview``
-  edition. The ``preview`` edition collects changes that will be included in
-  the next edition.
+  A stable feature's behavior only changes in the ``preview`` edition (and in a
+  future edition created from it).  The ``preview`` edition collects such
+  changes until a new edition is created.
 
 * **Removal of a stable feature** (*breaking change*):
 
-  A stable feature should only be removed in the ``preview`` edition.
-  Marking a stable feature as removed in a future edition enables deprecation
-  warnings for the feature in the current edition (when requested).
+  A stable feature is only removed in the ``preview`` edition (or a future
+  edition).  A feature may be deprecated in an earlier edition before it is
+  removed.
 
 * **Changing the behavior of an unstable feature** (*non-breaking change*):
 
-  Unstable features are not considered part of an edition, and so their
-  behavior can be changed at any time without being associated with an
-  edition. However, the first Chapel compiler release to change the behavior
-  of an unstable feature should warn users that the feature has changed in
-  some way. Later Chapel compiler releases may remove the warning.
+  Unstable features are not considered part of an edition, so their behavior
+  may change at any time.  Compiler releases should warn users when the
+  behavior of an unstable feature changes.
 
-* **Deprecation (and subsequent removal) of an unstable feature** (*non-breaking change*):
+* **Deprecation or removal of an unstable feature** (*non-breaking change*):
 
-  Unstable features are not considered part of an edition, and so they can be
-  deprecated at any time without being associated with an edition. However,
-  the first Chapel compiler release to deprecate or remove an unstable feature
-  should warn users that the feature has been deprecated or removed. Later
-  Chapel compiler releases may remove the warning and the feature. Unstable
-  features should not be removed without warning.
+  Unstable features are not considered part of an edition, so they may be
+  deprecated or removed at any time.  Compiler releases should warn users when
+  an unstable feature is deprecated or removed.
 
 * **Addition of a new feature** (*non-breaking change*):
 
-  New features may be added at any time without being associated with an
-  edition, as long as they are added as unstable features. When a new feature
-  is ready to be stabilized, it can be marked as stable in a new edition by
-  being added to the ``preview`` edition. Then, when a new edition is created
-  from the ``preview`` edition, the feature will be stable in that edition.
-  Adding a new feature to the ``preview`` edition does not require removing the
-  unstable version of the feature from its current edition; both versions can
-  coexist until the edition containing the unstable version is no longer
-  supported.
+  New features may be added as unstable features without being associated with
+  an edition.  When a feature is ready to be stabilized, it can be added to the
+  ``preview`` edition and will become stable in the next edition created from
+  ``preview``.
 
-In summary, if a user is using only stable features of a given language
-edition, two different versions of the compiler that support that edition
-should have the same behavior (barring bugs).  Breaking changes to stable
-features should be associated with an edition.  Unstable features may be
-changed or removed at any time without being associated with an edition.  New
-features should be added as unstable features or directly added to the
-``preview`` edition as stable features.
+For contributor-facing guidance on how to classify and implement these changes,
+see :ref:`best-practices-editions`.
 
 Changes
 -------
