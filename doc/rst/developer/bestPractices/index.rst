@@ -33,6 +33,7 @@ Best Practices for Contributors
    NightlyTesting
    StandardModuleStyle
    TestAnnotationsLocally
+   ReleasingChapel
    buildingdocs
    PythonDeps
    Potpourri
@@ -110,6 +111,9 @@ developers.  A possible reading order is roughly as follows:
 
 :ref:`best-practices-test-annotations-locally`:
   How to test ANNOTATIONS.yaml changes locally
+
+:ref:`best-practices-releasing-chapel`:
+  How to make a new release of Chapel
 
 :ref:`readme-buildingdocs`:
   Information about building and updating the Chapel documentation
