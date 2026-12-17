@@ -7,8 +7,7 @@ on:
         description: 'Date of the meeting to create a discussion topic for (if not supplied, defaults to a week from today)'
         type: string
         required: false
-# uncommenting the following results in an auto-generation of a topic
-# each week 
+# uncommenting the following results in an auto-generation of a topic each week
 #  schedule:
 #    - cron: '0 16 * * 2' # Runs every week on Tuesday at ~10am PT
 
