@@ -35,7 +35,7 @@ jobs:
         id: date
         run: |
           if [[ -n "${CHPL_BOT_MEETING_DATE}" ]]; then
-            date=${{ inputs.meeting_date }}
+            date=${CHPL_BOT_MEETING_DATE}
           else
             date=$(date -d '+7 days' '+%Y-%m-%d')
           fi
