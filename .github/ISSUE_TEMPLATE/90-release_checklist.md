@@ -359,14 +359,14 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
     - Upload ("attach") the tarball to the release.
     - Hit the "Save draft" button.
   </details>
-  - [ ] Upload Linux packages
-    <details><summary>Instructions</summary>
-    Upload ("attach") the Linux packages (downloaded from workflow artifacts
-    after being built earlier) to the draft release. This may take a while
-    depending on your internet connection speed. Then hit "Save draft", reload
-    the page, and ensure all the packages you uploaded actually made it on
-    there.
-    </details>
+- [ ] Upload Linux packages
+  <details><summary>Instructions</summary>
+  Upload ("attach") the Linux packages (downloaded from workflow artifacts
+  after being built earlier) to the draft release. This may take a while
+  depending on your internet connection speed. Then hit "Save draft", reload
+  the page, and ensure all the packages you uploaded actually made it on
+  there.
+  </details>
 - [ ] Stage performance graph update PR
   <details><summary>Instructions</summary>
   The Chapel repository has graphs that illustrate performance by release and
@@ -442,16 +442,16 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   Merge the PR adding the release announcement post to the blog, and post the
   release blurb to all social media channels we have.
   </details>
-  - [ ] Edit GitHub release text to include link to blog post
-    <details><summary>Instructions</summary>
-    Edit the placeholder spot in the GitHub release's text to link to the
-    published release announcement blog post. (This spot may just be the plain
-    text "release announcement", which can be made into a clickable link.)
+- [ ] Edit GitHub release text to include link to blog post
+  <details><summary>Instructions</summary>
+  Edit the placeholder spot in the GitHub release's text to link to the
+  published release announcement blog post. (This spot may just be the plain
+  text "release announcement", which can be made into a clickable link.)
 
-    This is done as its own step because the release announcement blog post and
-    the GitHub release mutually link to each other, so the links have to be
-    made one at a time to avoid publishing a (temporarily) broken link.
-    </details>
+  This is done as its own step because the release announcement blog post and
+  the GitHub release mutually link to each other, so the links have to be
+  made one at a time to avoid publishing a (temporarily) broken link.
+  </details>
 
 # [Dates] \(RD + 1)
 - [ ] Ensure sitemap is updated
