@@ -2,8 +2,14 @@ name: Weekly Meeting Topics
 
 on:
   workflow_dispatch: # Allows manual triggering of the workflow
-  schedule:
-    - cron: '0 16 * * 2' # Runs every week on Tuesday at 10 PT
+    inputs:
+      meeting_date:
+        description: 'Date of the meeting to create a discussion topic for (if not supplied, defaults to a week from today)'
+        type: string
+        required: false
+# uncommenting the following results in an auto-generation of a topic each week
+#  schedule:
+#    - cron: '0 16 * * 2' # Runs every week on Tuesday at ~10am PT
 
 defaults:
   run:
@@ -28,8 +34,14 @@ jobs:
       - name: compute date
         id: date
         run: |
-          date=$(date -d '+7 days' '+%Y-%m-%d')
+          if [[ -n "${CHPL_BOT_MEETING_DATE}" ]]; then
+            date=${CHPL_BOT_MEETING_DATE}
+          else
+            date=$(date -d '+7 days' '+%Y-%m-%d')
+          fi
           echo "next_meeting_date=$date" >> "$GITHUB_ENV"
+        env:
+          CHPL_BOT_MEETING_DATE: ${{ inputs.meeting_date }}
         shell: bash
 
       - name: create discussion
