@@ -34,12 +34,14 @@ jobs:
       - name: compute date
         id: date
         run: |
-          if [[ -n "${{ inputs.meeting_date }}" ]]; then
+          if [[ -n "${CHPL_BOT_MEETING_DATE}" ]]; then
             date=${{ inputs.meeting_date }}
           else
             date=$(date -d '+7 days' '+%Y-%m-%d')
           fi
           echo "next_meeting_date=$date" >> "$GITHUB_ENV"
+        env:
+          CHPL_BOT_MEETING_DATE: ${{ inputs.meeting_date }}
         shell: bash
 
       - name: create discussion
