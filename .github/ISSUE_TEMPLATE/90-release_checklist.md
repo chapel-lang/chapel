@@ -155,11 +155,12 @@ This is the release checklist for the [X.Y.Z] release, planned to go out on
   displayed by GitHub, or by running `shasum -a 256 [tarball]`.
 
   Perform validation of the tarball by installing Chapel from it, following the
-  Quickstart instructions on the Chapel homepage
-  (https://chapel-lang.org/docs/usingchapel/QUICKSTART.html). Double check
-  paths and verify environment variables to confirm the version of the `chpl`
-  compiler is correct. Compile the following examples and confirm they can be
-  executed without errors or unexpected output:
+  [Quickstart
+  instructions](https://chapel-lang.org/docs/usingchapel/QUICKSTART.html) on
+  the Chapel homepage. Double check paths and verify environment variables to
+  confirm the version of the `chpl` compiler is correct. Compile the following
+  examples and confirm they can be executed without errors or unexpected
+  output:
    - `examples/hello.chpl`
    - `examples/hello3-datapar.chpl`
 
