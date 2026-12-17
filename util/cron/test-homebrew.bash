@@ -133,6 +133,11 @@ HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_FROM_API=1 \
   brew install -v --build-from-source --overwrite chapel \
     | awk 'tolower($0)~/failed steps? ignored/{r=1} 1; END{exit(r)}'
 
+# run the formula's `test do` block
+phase="running the Chapel formula tests"
+HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_FROM_API=1 \
+  brew test --verbose chapel
+
 phase="running the Homebrew-installed chpl"
 chpl --version
 
