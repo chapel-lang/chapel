@@ -227,12 +227,8 @@ jobs:
         uses: ./.github/actions/build-and-test-chapel # zizmor: ignore[self-repository] -- $/ fails to unpack this repo's dangling symlinks: actions/runner#4626
         with:
           shell: >-
-            docker exec --user chpl-tester --workdir ${{ github.workspace }}
-            --env HOME=/home/chpl-tester --env COMM --env CHPL_MAKE_MAX_CPU_COUNT
-            --env CHPL_NIGHTLY_DO_NOTHING --env NIGHTLY_TEST_SETTINGS
-            --env CI_SETUP --env CI_MAKE_TARGETS --env CI_TEST_PATHS
-            --env CI_START_TEST_ARGS --env CI_PARALLEL
-            ${{ env.SLURM_CONTROLLER }} bash -exuo pipefail {0}
+            bash util/packaging/docker/slurm-ci/exec-in-controller.bash
+            ${{ env.SLURM_CONTROLLER }} {0}
           setup: |
             export CHPL_COMM="$COMM"
             export CHPL_LAUNCHER=slurm-srun
