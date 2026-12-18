@@ -433,7 +433,7 @@ jobs:
           setup: |
             source util/cron/test-quickstart.darwin.bash
   paratest-gasnet_darwin:
-    name: Chapel paratest on darwin mulitilocale tests with gasnet (segment everything)
+    name: Chapel paratest on darwin multilocale tests with gasnet (segment everything)
     uses: $/.github/workflows/ga-paratest.yml
     with:
       configuration: gasnet.darwin
@@ -448,7 +448,7 @@ jobs:
         brew install llvm
       make-targets: all test-venv mason-deps spectests
   paratest-gasnet_fast_darwin:
-    name: Chapel paratest on darwin mulitilocale tests with gasnet (segment fast)
+    name: Chapel paratest on darwin multilocale tests with gasnet (segment fast)
     uses: $/.github/workflows/ga-paratest.yml
     with:
       configuration: gasnet.fast.darwin
