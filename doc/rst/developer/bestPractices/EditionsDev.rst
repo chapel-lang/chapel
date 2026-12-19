@@ -1,8 +1,8 @@
 .. _best-practices-editions:
 
-========================================
+=======================================
 Editions: Implementation Best Practices
-========================================
+=======================================
 
 This page is for Chapel contributors implementing edition-related language or
 library changes.  For a user-facing description of what editions are, the
@@ -43,12 +43,15 @@ or indirectly by being included in a module that is marked unstable).
 * **Breaking Changes**
 
   * altering the behavior of a stable feature
+
   * removal of a stable feature
 
 * **Non-Breaking Changes**
 
   * altering the behavior of an unstable feature
+
   * deprecation or removal of an unstable feature
+
   * addition of a new feature
 
 .. note::

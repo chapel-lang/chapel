@@ -106,12 +106,15 @@ indirectly by being included in a module that is marked unstable).
 **Breaking changes** (subject to the editions process):
 
   * altering the behavior of a stable feature
+
   * removal of a stable feature
 
 **Non-breaking changes** (generally not subject to the editions process):
 
   * altering the behavior of an unstable feature
+
   * deprecation or removal of an unstable feature
+
   * addition of a new feature
 
 .. note::
