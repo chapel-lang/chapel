@@ -1,18 +1,23 @@
+.. default-domain:: chpl
+
 .. _readme-editions:
 
 ========
 Editions
 ========
 
-Chapel 2.5 introduces the concept of editions as a way of enabling continued
-language evolution.
+Chapel uses *editions* to enable continued language evolution while preserving
+compatibility for existing programs.
 
-An edition is a version of the language.  It is accessible using a new
-compilation flag, ``--edition``.  When the ``--edition`` flag is not used, the
-default edition will be relied upon.
+An edition is a named version of the language.  It is selected with the
+``--edition`` compilation flag.  When ``--edition`` is not specified, the
+default edition is used.
 
-The following table contains the currently maintained editions, with a brief
-description:
+
+Current Editions
+----------------
+
+The following table lists the currently maintained editions:
 
 +-----------------+------------------------------------------------------------+
 | Edition Name    | Description                                                |
@@ -30,20 +35,9 @@ description:
 |                 | See :ref:`preview-edition` and :ref:`preview-changes`.     |
 +-----------------+------------------------------------------------------------+
 
-When a change is required that would break existing user codes, the change will
-be guarded by an edition.  Users interested in updating to use this new behavior
-can compile their code with ``--edition=<edition with the change>``, while the
-majority of users can continue to rely on the old behavior by default.
-
-The 2.5 release introduced two editions, ``2.0`` and ``pre-edition``.  In 2.6,
-``pre-edition`` was renamed to ``preview``.  ``2.0`` is the default edition and
-will remain the default for the foreseeable future.  ``preview`` is a gathering
-point for breaking changes until there is a sufficient quantity of them to
-justify a new edition.
 
 .. _default-edition:
 
--------------------
 The Default Edition
 -------------------
 
@@ -73,7 +67,6 @@ edition, if not more.
 
 .. _preview-edition:
 
--------------------
 The Preview Edition
 -------------------
 
@@ -86,7 +79,6 @@ Changes that have been elevated from the ``preview`` edition into an official
 edition will still be present in the ``preview`` edition going forward, until
 such time as a conflicting change is made.
 
-------------
 Old Editions
 ------------
 
@@ -99,7 +91,75 @@ edition being considered old and that edition having its support removed.
 
 .. _edition-changes:
 
--------
+What Kinds of Changes Are Subject to Editions?
+----------------------------------------------
+
+Editions define the state of the language at a point in time.  Code that uses
+only stable features of a given edition should continue to work the same way
+across compiler releases that support that edition (barring bugs).  Breaking
+changes to stable features are made in a new edition rather than changing the
+behavior of an existing one.
+
+A feature is considered stable if it is not marked unstable (either directly or
+indirectly by being included in a module that is marked unstable).
+
+**Breaking changes** (subject to the editions process):
+
+  * altering the behavior of a stable feature
+
+  * removal of a stable feature
+
+**Non-breaking changes** (generally not subject to the editions process):
+
+  * altering the behavior of an unstable feature
+
+  * deprecation or removal of an unstable feature
+
+  * addition of a new feature
+
+.. note::
+
+   On a case by case basis, some changes that would normally be considered
+   non-breaking may be treated as breaking changes. For example, if an
+   unstable feature is widely used in practice, changing its behavior may be
+   considered a breaking change.
+
+The following scenarios illustrate how these categories apply in practice:
+
+* **Changing the behavior of a stable feature** (*breaking change*):
+
+  A stable feature's behavior only changes in the ``preview`` edition (and in a
+  future edition created from it).  The ``preview`` edition collects such
+  changes until a new edition is created.
+
+* **Removal of a stable feature** (*breaking change*):
+
+  A stable feature is only removed in the ``preview`` edition (or a future
+  edition).  A feature may be deprecated in an earlier edition before it is
+  removed.
+
+* **Changing the behavior of an unstable feature** (*non-breaking change*):
+
+  Unstable features are not considered part of an edition, so their behavior
+  may change at any time.  Compiler releases should warn users when the
+  behavior of an unstable feature changes.
+
+* **Deprecation or removal of an unstable feature** (*non-breaking change*):
+
+  Unstable features are not considered part of an edition, so they may be
+  deprecated or removed at any time.  Compiler releases should warn users when
+  an unstable feature is deprecated or removed.
+
+* **Addition of a new feature** (*non-breaking change*):
+
+  New features may be added as unstable features without being associated with
+  an edition.  When a feature is ready to be stabilized, it can be added to the
+  ``preview`` edition and will become stable in the next edition created from
+  ``preview``.
+
+For contributor-facing guidance on how to classify and implement these changes,
+see :ref:`best-practices-editions`.
+
 Changes
 -------
 
@@ -108,9 +168,8 @@ they were introduced in.
 
 .. _preview-changes:
 
-++++++++++++++++++++++++++++++
 Changes in the Preview Edition
-++++++++++++++++++++++++++++++
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 
 The following are a list of breaking changes currently accessible by compiling
@@ -129,7 +188,7 @@ remain in the preview until they are deemed sufficiently complete.
     ``reshape(A, 1..)``)
   - the ability to specify the shape using a series of ranges rather than a
     domain (e.g., ``reshape(A, 1..n, 1..n)``)
-  - the (default-on) check to make sure dimensions don’t get split or combined
+  - the (default-on) check to make sure dimensions donâ€™t get split or combined
     in surprising (potentially buggy) ways
 
   See the note on :chpl:proc:`~ChapelArray.reshape` for more information.
