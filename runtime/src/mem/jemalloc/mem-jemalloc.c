@@ -56,6 +56,18 @@ unsigned CHPL_JE_LG_ARENA;
 #define USE_JE_EXTENT_HOOKS
 #endif
 
+#if defined(__APPLE__) && defined(USE_JE_EXTENT_HOOKS)
+// macOS does not overcommit, so when jemalloc retains virtual memory (the
+// default on macOS since jemalloc 5.4.0) it decommits it. Extents retained
+// before our hooks are installed are outside of the shared heap and cannot be
+// committed by our hooks, so jemalloc keeps growing new extents out of the
+// heap until it is exhausted. Disable retain to avoid this.
+//
+// jemalloc defines this symbol weakly. For a dynamically linked jemalloc, dyld
+// only uses our definition instead of jemalloc's if ours is also weak.
+__attribute__((weak)) const char* CHPL_JE_(malloc_conf) = "retain:false";
+#endif
+
 enum heap_type {FIXED, DYNAMIC, NONE};
 
 static struct shared_heap {
