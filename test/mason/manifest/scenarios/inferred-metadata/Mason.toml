@@ -1,0 +1,8 @@
+[brick]
+name = "scenarioInferredMetadata"
+version = "0.1.0"
+chplVersion = "2.9.0"
+license = "MIT"
+type = "library"
+
+[dependencies]

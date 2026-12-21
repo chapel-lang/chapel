@@ -1,0 +1,9 @@
+[brick]
+name = "scenarioGitDirect"
+version = "0.1.0"
+chplVersion = "2.9.0"
+license = "MIT"
+type = "library"
+
+[dependencies]
+rgMid = { git = "../recursive-git/repos/rgMid", branch = "main" }

@@ -1,0 +1,13 @@
+[brick]
+name = "scenarioSimple"
+version = "0.1.0"
+chplVersion = "2.9.0"
+license = "MIT"
+type = "library"
+
+tests = ["SimpleTest.chpl"]
+
+[dependencies]
+
+[examples]
+examples = ["SimpleExample.chpl"]

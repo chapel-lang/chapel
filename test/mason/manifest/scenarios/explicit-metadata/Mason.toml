@@ -1,0 +1,20 @@
+[brick]
+name = "scenarioExplicitMetadata"
+version = "0.1.0"
+chplVersion = "2.9.0"
+license = "MIT"
+type = "library"
+
+tests = ["SmokeTest.chpl", "suite/DeepTest.chpl"]
+
+[dependencies]
+
+[examples]
+examples = ["ExOne.chpl", "nested/ExTwo.chpl"]
+
+[examples.ExOne]
+compopts = ["-sflag=1"]
+execopts = ["--mode=explicit"]
+
+[examples.ExTwo]
+execopts = ["--nested=true"]

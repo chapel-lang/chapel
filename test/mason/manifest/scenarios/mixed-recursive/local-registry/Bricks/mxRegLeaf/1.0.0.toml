@@ -1,0 +1,10 @@
+[brick]
+name = "mxRegLeaf"
+version = "1.0.0"
+chplVersion = "2.9.0"
+source = "local"
+
+[dependencies]
+
+[system]
+sqlite3 = "*"

@@ -1,0 +1,14 @@
+[brick]
+name = "mxGitMid"
+version = "1.0.0"
+chplVersion = "2.9.0"
+license = "MIT"
+type = "library"
+
+tests = ["MXGitMidTest.chpl"]
+
+[dependencies]
+mxGitLeaf = { git = "../mxGitLeaf", branch = "main" }
+
+[examples]
+examples = ["MXGitMidExample.chpl"]

@@ -1,0 +1,14 @@
+[brick]
+name = "rgMid"
+version = "1.0.0"
+chplVersion = "2.9.0"
+license = "MIT"
+type = "library"
+
+tests = ["RGMidTest.chpl"]
+
+[dependencies]
+rgLeafSys = { git = "../rgLeafSys", rev = "HEAD" }
+
+[examples]
+examples = ["RGMidExample.chpl"]

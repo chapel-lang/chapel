@@ -1,8 +1,11 @@
 private use List;
-use MasonUpdate;
 use MasonUtils;
+use Package;
 use TOML;
 use FileSystem;
+import ThirdParty.Pathlib.path;
+use IO;
+use ThirdParty.Pathlib.IOHelpers;
 
 proc test(goodLock: string, tf: string) {
   // In order to avoid updating the .good/lock file every release we store
@@ -22,6 +25,7 @@ proc test(goodLock: string, tf: string) {
     w.close();
   }
 
+  var p = MasonPackage.fromManifest(openReader(tf), path.cwd());
   var configs = try! updateLock(true, tf=tf, lf=temp.path);
   var lock = open(temp.path, ioMode.r);
   var lockFile = parseToml(lock);

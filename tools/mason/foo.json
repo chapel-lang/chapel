@@ -1,0 +1,89 @@
+{
+  "name": "myName",
+  "version": "0.1.0",
+  "chplVersion": "2.9.0",
+  "license": "Apache",
+  "pkgType": "application",
+  "dependencies": [
+    {
+      "name": "Log",
+      "version": "0.2.0",
+      "chplVersion": "2.8.0",
+      "license": "Apache-2.0",
+      "pkgType": "library",
+      "dependencies": [
+        {
+          "name": "TemplateString",
+          "version": "0.1.0",
+          "chplVersion": "2.7.0",
+          "license": "Apache-2.0",
+          "pkgType": "library",
+          "dependencies": [],
+          "system": [],
+          "external": [],
+          "prerequisites": [],
+          "source": "git@github.com:jabraham17/TemplateString.git",
+          "authors": [
+            "Jade Abraham"
+          ],
+          "copyrightYear": "2026",
+          "compopts": [],
+          "docopts": [],
+          "tests": [],
+          "examples": []
+        },
+        {
+          "name": "TerminalColors",
+          "version": "0.1.0",
+          "chplVersion": "2.8.0",
+          "license": "Apache-2.0",
+          "pkgType": "library",
+          "dependencies": [],
+          "system": [],
+          "external": [],
+          "prerequisites": [],
+          "source": "git@github.com:jabraham17/TerminalColors.git",
+          "authors": [
+            "Jade Abraham"
+          ],
+          "copyrightYear": "2026",
+          "compopts": [],
+          "docopts": [],
+          "tests": [],
+          "examples": []
+        }
+      ],
+      "system": [],
+      "external": [],
+      "prerequisites": [],
+      "source": "git@github.com:jabraham17/Log.git",
+      "authors": [
+        "Jade Abraham"
+      ],
+      "copyrightYear": "2026",
+      "compopts": [],
+      "docopts": [
+        "--index=docs/index.rst"
+      ],
+      "tests": [],
+      "examples": [],
+      "git": "https://github.com/jabraham17/Log",
+      "branch": "",
+      "rev": "ad5213546a7ebed049dc1c0626c7ad3209d2bc4a",
+      "revLock": ""
+    }
+  ],
+  "system": [],
+  "external": [],
+  "prerequisites": [],
+  "source": "",
+  "authors": [],
+  "copyrightYear": "",
+  "compopts": [
+    "-O2",
+    "-O3"
+  ],
+  "docopts": [],
+  "tests": [],
+  "examples": []
+}

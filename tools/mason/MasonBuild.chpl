@@ -75,7 +75,7 @@ proc masonBuild(args: [] string) throws {
   }
 
   var package = Package.getMasonPackage(skipUpdate, show=show, force=force);
-  if package.pkgType == Package.packageType.light then
+  if package.pkgType == Package.packageType.lightweight then
     throw new MasonError("Mason light projects do not " +
                          "currently support 'mason build'");
 

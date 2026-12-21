@@ -7,7 +7,7 @@ use Regex;
 import ThirdParty.Pathlib.path;
 use ThirdParty.Pathlib.IOHelpers;
 import MasonLogger;
-import MasonUpdate;
+import Registry;
 
 MasonLogger.setStream(IO.stderr);
 
@@ -45,7 +45,7 @@ proc prettyManifest(m) {
 
 
 proc main() {
-  MasonUpdate.updateRegistry(false, true);
+  Registry.updateRegistry(false, true);
   var m =
     MasonPackage.fromManifest(openReader(tomlPath), tomlPath.resolve().parent);
   if printManifest then

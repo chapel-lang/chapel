@@ -1,0 +1,162 @@
+package       : Creating package from manifest at path(/Users/jade/Development/chapel-lang/new-manifest/tools/mason)
+package       : Manifest Contents
+[brick]
+chplVersion = "2.8.0"
+compopts = ["-O2", "-O3"]
+license = "Apache"
+name = "myName"
+tests = ["test1.chpl", "test2.chpl"]
+type = "application"
+version = "0.1.0"
+
+[dependencies]
+Pathlib = "0.1.0"
+UsesPathlib = "0.1.0"
+
+[dependencies.CVL]
+git = "https://github.com/jabraham17/CVL"
+
+[dependencies.Log]
+git = "https://github.com/jabraham17/Log"
+rev = "ad5213546a7ebed049dc1c0626c7ad3209d2bc4a"
+
+[dependencies.TerminalColors]
+branch = "main"
+git = "https://github.com/jabraham17/TerminalColors"
+
+[examples]
+examples = ["example1.chpl", "example2.chpl", "subdir/example3.chpl"]
+
+[examples.example1]
+compopts = ["--set", "exParam1=2", "--set", "exParam2='I have spaces!'"]
+execopts = "--exConfig=Passed!"
+
+[examples.example2]
+execopts = ["--execopts-to-pass"]
+
+[examples.example3]
+compopts = "--fast"
+execopts = "-nl1"
+
+[system]
+libcurl = "*"
+sqlite3 = "3.51.0"
+
+
+package       : Getting package home for git dependency 'Log'
+package       : Git dependency already cloned: Log-ad5213546a7ebed049dc1c0626c7ad3209d2bc4a
+mason utils   : runCommand (quiet=true): 'git rev-parse HEAD'
+mason utils   : stdout:
+mason utils   : ad5213546a7ebed049dc1c0626c7ad3209d2bc4a
+mason utils   : end stdout
+mason utils   : stderr:
+mason utils   : end stderr.
+mason utils   : exitCode: 0
+package       : Locked git dependency Log to rev ad5213546a7ebed049dc1c0626c7ad3209d2bc4a
+package       : Loading manifest for dependency 'Log' from path 'path(/Users/jade/.mason/git/Log-ad5213546a7ebed049dc1c0626c7ad3209d2bc4a/Mason.toml)'
+package       : Manifest contents: 
+[brick]
+authors = ["Jade Abraham"]
+chplVersion = "2.8.0"
+copyrightYear = "2026"
+docopts = ["--index=docs/index.rst"]
+license = "Apache-2.0"
+name = "Log"
+source = "git@github.com:jabraham17/Log.git"
+type = "library"
+version = "0.2.0"
+
+[dependencies]
+TemplateString = "0.1.0"
+TerminalColors = "0.1.0"
+
+
+package       : Loading manifest for dependency 'TemplateString' from path 'path(/Users/jade/.mason/mason-registry/Bricks/TemplateString/0.1.0.toml)'
+package       : Manifest contents: 
+[brick]
+authors = ["Jade Abraham"]
+chplVersion = "2.7.0"
+copyrightYear = "2026"
+license = "Apache-2.0"
+name = "TemplateString"
+source = "git@github.com:jabraham17/TemplateString.git"
+type = "library"
+version = "0.1.0"
+
+[dependencies]
+
+
+package       : Loading manifest for dependency 'TerminalColors' from path 'path(/Users/jade/.mason/mason-registry/Bricks/TerminalColors/0.1.0.toml)'
+package       : Manifest contents: 
+[brick]
+authors = ["Jade Abraham"]
+chplVersion = "2.8.0"
+copyrightYear = "2026"
+license = "Apache-2.0"
+name = "TerminalColors"
+source = "git@github.com:jabraham17/TerminalColors.git"
+type = "library"
+version = "0.1.0"
+
+[dependencies]
+
+
+package       : Loading manifest for dependency 'Pathlib' from path 'path(/Users/jade/.mason/mason-registry/Bricks/Pathlib/0.1.0.toml)'
+package       : Manifest contents: 
+[brick]
+authors = ["Jade Abraham"]
+chplVersion = "2.7.0"
+copyrightYear = "2026"
+license = "Apache-2.0"
+name = "Pathlib"
+source = "https://github.com/jabraham17/Pathlib"
+type = "library"
+version = "0.1.0"
+
+[dependencies]
+
+
+package       : Getting package home for git dependency 'TerminalColors'
+package       : Git dependency already cloned: TerminalColors-main
+package       : Fetching latest changes for: TerminalColors-main
+mason utils   : runCommand (quiet=true): 'git fetch -q --all'
+mason utils   : stdout:
+mason utils   : end stdout
+mason utils   : stderr:
+mason utils   : end stderr.
+mason utils   : exitCode: 0
+mason utils   : runCommand (quiet=true): 'git reset -q --hard origin/main'
+mason utils   : stdout:
+mason utils   : end stdout
+mason utils   : stderr:
+mason utils   : end stderr.
+mason utils   : exitCode: 0
+mason utils   : runCommand (quiet=true): 'git rev-parse HEAD'
+mason utils   : stdout:
+mason utils   : 18edf0dc79cf49d5dd86abda543a14901a8f95c0
+mason utils   : end stdout
+mason utils   : stderr:
+mason utils   : end stderr.
+mason utils   : exitCode: 0
+package       : Locked git dependency TerminalColors to rev 18edf0dc79cf49d5dd86abda543a14901a8f95c0
+package       : Loading manifest for dependency 'TerminalColors' from path 'path(/Users/jade/.mason/git/TerminalColors-main/Mason.toml)'
+package       : Manifest contents: 
+[brick]
+authors = ["Jade Abraham"]
+chplVersion = "2.8.0"
+copyrightYear = "2026"
+docopts = ["--index=docs/index.rst"]
+license = "Apache-2.0"
+name = "TerminalColors"
+source = "git@github.com:jabraham17/TerminalColors.git"
+type = "library"
+version = "0.2.0"
+
+[dependencies]
+
+
+package       : Getting package home for git dependency 'CVL'
+package       : Git dependency already cloned: CVL-HEAD
+package       : Fetching latest changes for: CVL-HEAD
+mason utils   : runCommand (quiet=true): 'git fetch -q --all'
+mason utils   : stdout:

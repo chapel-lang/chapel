@@ -69,7 +69,7 @@ class MasonPackageTemplate {
     }
 
     if !isNew {
-      const isLightweight = manifest.pkgType == packageType.light;
+      const isLightweight = manifest.pkgType == packageType.lightweight;
       if (directory / "Mason.toml").isFile() {
         throw new MasonError(
           "Mason.toml already exists for current project. " +
@@ -93,7 +93,7 @@ class MasonPackageTemplate {
     makeBasicToml();
     makeSourceFiles();
     writeln("Created new ", manifest.pkgType, " project: ", manifest.name);
-    if manifest.pkgType != packageType.light {
+    if manifest.pkgType != packageType.lightweight {
       writeln("Tip: To convert existing code to a mason project, " +
       "move the driver application to the `src/" + manifest.name + ".chpl`" +
       " file. For adding other source code, using submodules is the " +
@@ -217,7 +217,7 @@ private proc getTemplate(in manifest: shared MasonPackage,
     when application do
       return new MasonApplicationTemplate(manifest, directory);
     when library do return new MasonLibraryTemplate(manifest, directory);
-    when light do return new MasonLightTemplate(manifest, directory);
+    when lightweight do return new MasonLightTemplate(manifest, directory);
     otherwise do
       HaltWrappers.exhaustiveSelectHalt("invalid packageType");
   }
@@ -235,7 +235,7 @@ private proc determinePackageType(appFlag, libFlag, lightFlag) throws {
   else if isLibrary then
     return packageType.library;
   else if isLightweight then
-    return packageType.light;
+    return packageType.lightweight;
   else
     return packageType.default;
 

@@ -337,7 +337,7 @@ class PrerequisiteDependency: Dependency {
       defaultPrereqVariables());
 }
 enum packageType {
-  application, library, light
+  application, library, lightweight
 }
 proc type packageType.default do return this.application;
 
@@ -1351,18 +1351,20 @@ proc getMasonPackage(skipUpdate: bool,
   const tomlPath = projectHome / "Mason.toml";
   const lockPath = projectHome / "Mason.lock";
 
+  log.debug("getMasonPackage: skipUpdate=", skipUpdate,
+            " show=", show, " force=", force);
+
   // if the lock file exists and is newer than the manifest
   // then read from the lock file
   var readFromLock = false;
-  if !force || skipUpdate then
+  if skipUpdate then
     readFromLock = true;
   else if lockPath.isFile() then
     readFromLock = getLastModified(lockPath) > getLastModified(tomlPath);
 
   if readFromLock {
-    if force || skipUpdate then
-      log.debug("Reading from lock file since --force or ",
-                "--no-update was specified");
+    if skipUpdate then
+      log.debug("Reading from lock file since --no-update was specified");
     else
       log.debug("Reading from lock file since it is newer than the manifest");
     if !lockPath.isFile() {
