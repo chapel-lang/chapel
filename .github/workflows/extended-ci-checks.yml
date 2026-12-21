@@ -59,7 +59,7 @@ jobs:
         with:
           persist-credentials: false
       - name: set up ccache
-        uses: hendrikmuhs/ccache-action@e91f31892a1d1b8c44424b1a94c0b7f52d337168 # v1.2.26
+        uses: hendrikmuhs/ccache-action@c8eb9d11a6190c4bad1cf7dbe822b648672895ae # v1.2.27
         with:
           create-symlink: true
           key: ccache-${{ github.job }}-${{ matrix.runner }}
@@ -156,7 +156,7 @@ jobs:
         with:
           persist-credentials: false
       - name: set up ccache
-        uses: hendrikmuhs/ccache-action@e91f31892a1d1b8c44424b1a94c0b7f52d337168 # v1.2.26
+        uses: hendrikmuhs/ccache-action@c8eb9d11a6190c4bad1cf7dbe822b648672895ae # v1.2.27
         with:
           create-symlink: true
           key: ${{ github.job }}-${{ matrix.gcc_version }}
@@ -211,7 +211,7 @@ jobs:
         with:
           persist-credentials: false
       - name: set up ccache
-        uses: hendrikmuhs/ccache-action@e91f31892a1d1b8c44424b1a94c0b7f52d337168 # v1.2.26
+        uses: hendrikmuhs/ccache-action@c8eb9d11a6190c4bad1cf7dbe822b648672895ae # v1.2.27
         with:
           create-symlink: true
           # Only the first version on each image with gasnet saves.
@@ -343,7 +343,7 @@ jobs:
         with:
           persist-credentials: false
       - name: set up ccache
-        uses: hendrikmuhs/ccache-action@e91f31892a1d1b8c44424b1a94c0b7f52d337168 # v1.2.26
+        uses: hendrikmuhs/ccache-action@c8eb9d11a6190c4bad1cf7dbe822b648672895ae # v1.2.27
         with:
           create-symlink: true
           key: ccache-${{ github.job }}-${{ matrix.llvm_version }}
@@ -625,7 +625,7 @@ jobs:
         with:
           persist-credentials: false
       - name: set up ccache
-        uses: hendrikmuhs/ccache-action@e91f31892a1d1b8c44424b1a94c0b7f52d337168 # v1.2.26
+        uses: hendrikmuhs/ccache-action@c8eb9d11a6190c4bad1cf7dbe822b648672895ae # v1.2.27
         with:
           key: x86-default
           save: false
