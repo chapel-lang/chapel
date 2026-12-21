@@ -1,0 +1,14 @@
+[brick]
+name = "scenarioRecursiveGitRoot"
+version = "0.1.0"
+chplVersion = "2.9.0"
+license = "MIT"
+type = "application"
+
+tests = ["RGExplicitTest.chpl"]
+
+[dependencies]
+rgMid = { git = "../repos/rgMid", branch = "main" }
+
+[examples]
+examples = ["RGExplicitExample.chpl"]

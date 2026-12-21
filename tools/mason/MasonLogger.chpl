@@ -25,9 +25,10 @@ import ThirdParty.TerminalColors.{style, styledText, red, yellow, blue};
 
 import Time.dateTime;
 import IO.format;
+import IO;
 
 private var color = ColorMode.AUTO;
-private var logStream = new shared LogStream();
+private var logStream = new shared ToggleableLogStream();
 private var logFormat = new shared MasonLogFormat("%NAME%: %m%");
 private var pad = 0;
 
@@ -47,6 +48,30 @@ proc setColorMode(c: ColorMode) {
   color = c;
   logFormat.setUseColor(c, logStream);
 }
+proc setStream(s: IO.fileWriter(?)) {
+  logStream.stream = s;
+  logFormat.setUseColor(color, logStream);
+}
+
+class ToggleableLogStream: LogStream {
+  var stream = IO.stdout;
+  override proc write(message: string) {
+    try {
+      stream.writeln(message);
+    } catch e {
+      handleError(e, (message,));
+    }
+  }
+  override proc flush() {
+    try {
+      stream.flush();
+    } catch e {
+      handleError(e, none);
+    }
+  }
+  override proc getFile(): IO.file do
+    return stream.getFile();
+}
 
 class MasonLogFormat: LogFormat {
   proc init(args...) {
@@ -56,6 +81,8 @@ class MasonLogFormat: LogFormat {
     timestamp: dateTime, level: LogLevel,
     moduleName: string, routineName: string, lineNumber: int,
     loggerName: string, message: string): string {
+    if level == LogLevel.INFO then
+      return message;
     const paddedName = try! ("%<"+pad:string+"s").format(loggerName);
     return super.format(timestamp, level,
                         moduleName, routineName, lineNumber,
@@ -72,6 +99,8 @@ class MasonLogFormat: LogFormat {
     return s;
   }
 }
+
+
 
 proc getLogger(name: string): logger {
   pad = max(pad, name.size);

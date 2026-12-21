@@ -1,0 +1,8 @@
+[brick]
+name = "rrMid"
+version = "1.0.0"
+chplVersion = "2.9.0"
+source = "local"
+
+[dependencies]
+rrLeafSys = "1.0.0"

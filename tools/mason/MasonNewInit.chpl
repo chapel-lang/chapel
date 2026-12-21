@@ -31,7 +31,7 @@ import MasonUtils;
 import MasonUtils.MasonError;
 import MasonLogger;
 import MasonHelp.{MasonNewHelpHandler, MasonInitHelpHandler};
-import Manifest.{manifestFile, packageType};
+import Package.{MasonPackage, packageType};
 
 import ThirdParty.TemplateString.templateString;
 import ThirdParty.Pathlib.path;
@@ -39,10 +39,10 @@ import ThirdParty.Pathlib.path;
 private var log = MasonLogger.getLogger("mason new/init");
 
 class MasonPackageTemplate {
-  var manifest: manifestFile;
+  var manifest: shared MasonPackage;
   var directory: path;
 
-  proc init(in manifest: manifestFile, directory: path) {
+  proc init(in manifest: shared MasonPackage, directory: path) {
     this.manifest = manifest;
     this.directory = directory;
   }
@@ -69,7 +69,7 @@ class MasonPackageTemplate {
     }
 
     if !isNew {
-      const isLightweight = manifest.pkgType == packageType.light;
+      const isLightweight = manifest.pkgType == packageType.lightweight;
       if (directory / "Mason.toml").isFile() {
         throw new MasonError(
           "Mason.toml already exists for current project. " +
@@ -93,7 +93,7 @@ class MasonPackageTemplate {
     makeBasicToml();
     makeSourceFiles();
     writeln("Created new ", manifest.pkgType, " project: ", manifest.name);
-    if manifest.pkgType != packageType.light {
+    if manifest.pkgType != packageType.lightweight {
       writeln("Tip: To convert existing code to a mason project, " +
       "move the driver application to the `src/" + manifest.name + ".chpl`" +
       " file. For adding other source code, using submodules is the " +
@@ -111,7 +111,7 @@ class MasonPackageTemplate {
   proc makeSourceFiles() throws do HaltWrappers.pureVirtualMethodHalt();
 
   proc makeBasicToml() throws {
-    const s = manifest.toToml();
+    const s = manifest.toManifest();
     var writer = IO.openWriter((directory / "Mason.toml"):string);
     writer.write(s);
   }
@@ -152,7 +152,7 @@ class MasonPackageTemplate {
 
 }
 class MasonApplicationTemplate: MasonPackageTemplate {
-  proc init(in manifest: manifestFile, directory: path) {
+  proc init(in manifest: shared MasonPackage, directory: path) {
     super.init(manifest, directory);
   }
   override proc makeSourceFiles() throws {
@@ -173,7 +173,7 @@ class MasonApplicationTemplate: MasonPackageTemplate {
   }
 }
 class MasonLibraryTemplate: MasonPackageTemplate {
-  proc init(in manifest: manifestFile, directory: path) {
+  proc init(in manifest: shared MasonPackage, directory: path) {
     super.init(manifest, directory);
   }
 
@@ -193,7 +193,7 @@ class MasonLibraryTemplate: MasonPackageTemplate {
   }
 }
 class MasonLightTemplate: MasonPackageTemplate {
-  proc init(in manifest: manifestFile, directory: path) {
+  proc init(in manifest: shared MasonPackage, directory: path) {
     super.init(manifest, directory);
   }
 
@@ -210,14 +210,14 @@ class MasonLightTemplate: MasonPackageTemplate {
 }
 
 
-private proc getTemplate(in manifest: manifestFile,
+private proc getTemplate(in manifest: shared MasonPackage,
                         directory: path): owned MasonPackageTemplate throws {
   use packageType;
   select manifest.pkgType {
     when application do
       return new MasonApplicationTemplate(manifest, directory);
     when library do return new MasonLibraryTemplate(manifest, directory);
-    when light do return new MasonLightTemplate(manifest, directory);
+    when lightweight do return new MasonLightTemplate(manifest, directory);
     otherwise do
       HaltWrappers.exhaustiveSelectHalt("invalid packageType");
   }
@@ -235,7 +235,7 @@ private proc determinePackageType(appFlag, libFlag, lightFlag) throws {
   else if isLibrary then
     return packageType.library;
   else if isLightweight then
-    return packageType.light;
+    return packageType.lightweight;
   else
     return packageType.default;
 
@@ -315,7 +315,7 @@ proc masonNew(args: [] string) throws {
                                 legalNameOpt=legalNameOpt);
 
   var pkgType = determinePackageType(appFlag, libFlag, lightFlag);
-  var newPkgManifest = manifestFile.defaultNewPkg(name, pkgType);
+  var newPkgManifest = MasonPackage.defaultNewPkg(name, pkgType);
   var template = getTemplate(newPkgManifest, directory);
 
   template.checks(isNew=true);
@@ -350,7 +350,7 @@ proc masonInit(args: [] string) throws {
                                 legalNameOpt=legalNameOpt);
 
   var pkgType = determinePackageType(appFlag, libFlag, lightFlag);
-  var newPkgManifest = manifestFile.defaultNewPkg(name, pkgType);
+  var newPkgManifest = MasonPackage.defaultNewPkg(name, pkgType);
   var template = getTemplate(newPkgManifest, directory);
 
   template.checks(isNew=false);

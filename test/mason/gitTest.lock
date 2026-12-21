@@ -1,23 +1,53 @@
 
+lockfileVersion = "1"
+
 [root]
-chplVersion = "1.28.0..1.28.0"
+authors = [""]
+chplVersion = "2.8.0..2.9.0"
+compopts = []
+copyrightYear = "2026"
+dependencies = ["DummyRepo", "SecondRepo"]
+source = "dummy"
+docopts = []
 license = "None"
 name = "apples"
+system = []
+tests = []
+type = "application"
 version = "0.1.0"
 
-[DummyRepo]
+[dependencies]
+
+[dependencies.DummyRepo]
 branch = "master"
-chplVersion = "1.28.0..1.28.0"
+chplVersion = "2.9.0..2.9.0"
+compopts = []
+docopts = []
+dependencies = []
 name = "DummyRepo"
+git = "https://dummyurl.com"
 source = "https://dummyurl.com"
 rev = "10"
-version = "0"
+revLock = "10"
+version = "0.1.0"
+system = []
 
-[SecondRepo]
+[dependencies.SecondRepo]
 branch = "test-branch"
-chplVersion = "1.28.0..1.28.0"
+chplVersion = "2.9.0..2.9.0"
+compopts = []
+docopts = []
+dependencies = []
 name = "SecondRepo"
+git = "https://secondrepourl.com"
 source = "https://secondrepourl.com"
 rev = "10"
-version = "0"
+revLock = "10"
+version = "0.1.0"
+system = []
+
+[root.examples]
+examples = []
+
+[system]
 

@@ -1,0 +1,17 @@
+[brick]
+name = "scenarioRegistryDirect"
+version = "0.1.0"
+chplVersion = "2.9.0"
+license = "MIT"
+type = "library"
+
+tests = ["RegistryTest.chpl"]
+
+[dependencies]
+rrTop = "1.0.0"
+
+[examples]
+examples = ["RegistryExample.chpl"]
+
+[examples.RegistryExample]
+execopts = ["--from=registry"]

@@ -1,0 +1,13 @@
+[brick]
+name = "rrTop"
+version = "1.0.0"
+chplVersion = "2.9.0"
+source = "local"
+
+tests = ["RRTopTest.chpl"]
+
+[dependencies]
+rrMid = "1.0.0"
+
+[examples]
+examples = ["RRTopExample.chpl"]

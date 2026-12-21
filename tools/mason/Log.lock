@@ -1,0 +1,37 @@
+
+[root]
+authors = ["Jade Abraham"]
+chplVersion = "2.9.0..2.9.0"
+copyrightYear = "2026"
+dependencies = ["TemplateString", "TerminalColors"]
+system = ["uuid"]
+docopts = ["--index=docs/index.rst"]
+license = "Apache-2.0"
+name = "Log"
+source = "git@github.com:jabraham17/Log.git"
+type = "library"
+version = "0.3.0"
+
+[dependencies]
+
+[dependencies.TemplateString]
+chplVersion = "2.9.0..2.9.0"
+name = "TemplateString"
+source = "git@github.com:jabraham17/TemplateString.git"
+version = "0.1.0"
+
+[dependencies.TerminalColors]
+chplVersion = "2.9.0..2.9.0"
+name = "TerminalColors"
+source = "git@github.com:jabraham17/TerminalColors.git"
+version = "0.1.0"
+
+[system]
+
+[system.uuid]
+includes = "-I/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk/usr/include/uuid"
+libs = ""
+name = "uuid"
+version = "1.0"
+
+

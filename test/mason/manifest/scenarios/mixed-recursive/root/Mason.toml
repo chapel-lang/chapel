@@ -1,0 +1,10 @@
+[brick]
+name = "scenarioMixedRecursiveRoot"
+version = "0.1.0"
+chplVersion = "2.9.0"
+license = "MIT"
+type = "application"
+
+[dependencies]
+mxRegMid = "1.0.0"
+mxGitMid = { git = "../repos/mxGitMid", branch = "main" }
