@@ -11,3 +11,4 @@ See the first CHIP for an overview.
 * [19 Dynamically Loading Chapel Code](19.rst)
 * [20 Function Hijacking](20.rst)
 * [22 Chapel GPU Language Support](22.rst)
+* [24 Vulkan/SPIR-V GPU Backend](24.rst)

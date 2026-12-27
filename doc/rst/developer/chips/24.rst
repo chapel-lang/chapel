@@ -1,0 +1,274 @@
+Vulkan/SPIR-V GPU Backend
+=========================
+
+Status
+------
+  Draft
+
+Authors
+-------
+|  Billy Blackburn
+
+Abstract
+--------
+
+This CHIP proposes adding a ``Vulkan`` GPU backend to Chapel
+(``CHPL_GPU=vulkan``).  It would lower Chapel's existing
+GPU-eligible loops and expressions to SPIR-V using LLVM's in-tree
+SPIR-V backend, and implement the Chapel GPU runtime interface on top
+of Vulkan compute pipelines.  Chapel programs would keep using the
+existing ``here.gpus``, ``on``, ``forall``, and ``foreach`` model,
+while gaining a backend that does not require the NVIDIA CUDA or AMD
+ROCm toolkits and can run on AMD, Intel, NVIDIA, and software Vulkan
+implementations.
+
+Rationale
+---------
+
+Chapel's current GPU support targets NVIDIA CUDA and AMD ROCm/HIP.
+Both require vendor SDKs and drivers, and both are tied to a single
+vendor.  This leaves out:
+
+* Intel GPUs, which are not supported by the current GPU backends;
+* platforms and distributions where CUDA or ROCm are unavailable or
+  impractical to install (for example Steam Deck / RADV and other
+  Vulkan-capable Linux systems);
+* quick prototyping and CPU-side correctness testing in environments
+  where Vulkan (including Mesa Lavapipe) is available but a vendor GPU
+  toolkit is not;
+* applications that need a single vendor-neutral GPU target for AMD,
+  Intel, and NVIDIA hardware.
+
+Vulkan is widely available through system drivers and the Khronos
+loader, supports compute shaders on all major GPU vendors, and has a
+mature validation ecosystem.  LLVM now has an in-tree SPIR-V backend
+that supports Vulkan shader environments, making an LLVM-based
+Chapel-to-SPIR-V path practical.  A Vulkan backend would let the same
+Chapel code that currently runs on CUDA or ROCm run unchanged on
+Vulkan devices, while preserving the CPU path and existing GPU
+diagnostics.
+
+Design overview
+---------------
+
+User-facing behavior
+~~~~~~~~~~~~~~~~~~~~
+
+A Chapel build configured with ``CHPL_LOCALE_MODEL=gpu`` and
+``CHPL_GPU=vulkan`` would expose Vulkan devices through
+``here.gpus`` exactly like the CUDA and ROCm backends.  Existing code
+should work unchanged:
+
+.. code-block:: chapel
+
+  config const n = 1_000_000;
+
+  on here.gpus[0] {
+    var x, y: [0..<n] real;
+    foreach i in 0..<n do
+      x[i] = i:real;
+    foreach i in 0..<n do
+      y[i] = x[i] * 2.0 + 1.0;
+    writeln(y[n - 1]);
+  }
+
+Eligible ``forall``/``foreach`` loops, reductions, scans, and promoted
+expressions would be compiled into SPIR-V kernels and dispatched on
+the selected Vulkan device.  Ineligible code would continue to run on
+the CPU, and the same loop would still have a CPU implementation when
+executed on a CPU locale.
+
+Build and configuration
+~~~~~~~~~~~~~~~~~~~~~~~
+
+* Add ``vulkan`` to the accepted ``CHPL_GPU`` values alongside
+  ``nvidia``, ``amd``, and ``cpu``.
+* Require ``CHPL_LOCALE_MODEL=gpu``, the LLVM backend, and an LLVM
+  build with SPIR-V target support.
+* Require Vulkan headers at build time and a Vulkan 1.2+ loader and
+  driver at run time.  No CUDA or ROCm toolkit would be required.
+* The backend would enumerate Vulkan physical devices and expose them
+  as GPU sublocales.  A device/queue-family selection policy would
+  prefer discrete GPUs, skip devices without required compute
+  features, and report actionable errors when no suitable device is
+  available.
+* As with the existing backends, ``CHPL_GPU=cpu`` remains the explicit
+  CPU-as-Device mode.  Chapel would not silently fall back to CPU when
+  no Vulkan device is present.
+
+Compiler and SPIR-V code generation
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The existing GPU eligibility analysis and loop outlining in the
+compiler would be retained.  The backend would replace the
+target-specific lowering stages:
+
+* Emit LLVM IR in a form accepted by LLVM's SPIR-V backend for a
+  Vulkan shader environment (``spirv``-architecture triples with a
+  Vulkan OS/environment and SPIR-V 1.5/1.6 output).
+* Lower eligible loops to SPIR-V compute entry points with appropriate
+  ``LocalSize`` execution modes derived from ``@gpu.blockSize``,
+  default block size, and ``@gpu.itersPerThread``.
+* Map Chapel device operations to SPIR-V:
+  - arithmetic and common math to SPIR-V core and ``GLSL.std.450``
+    instructions (with fallback device implementations for functions
+    not covered by core SPIR-V);
+  - shared arrays to the ``Workgroup`` storage class;
+  - ``syncThreads`` and shared-memory synchronization to execution and
+    memory barriers;
+  - atomics to SPIR-V atomic instructions and required extensions;
+  - subgroup/warp operations to SPIR-V subgroup capabilities;
+  - ``@assertOnGpu``, ``@gpu.assertEligible``, ``GpuDiagnostics``, and
+    ``--report-gpu`` semantics retained.
+* Validate generated modules with ``spirv-val`` before loading them
+  into Vulkan, and make ``--savec`` emit the generated ``.spv``
+  modules for inspection.
+* Keep the GPU language semantics backend-independent.  Differences
+  that are specific to Vulkan (for example subgroup-size limits or
+  missing device math functions) should be documented as backend
+  limitations rather than exposed as language changes.
+
+Kernel ABI and resource binding
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Vulkan does not provide raw device pointers to kernels by default.
+The initial implementation would target the
+``VK_KHR_buffer_device_address`` / ``bufferDeviceAddress`` feature
+(available on modern Vulkan 1.2+ drivers) together with SPIR-V
+physical-storage-buffer addressing.  This keeps Chapel's existing
+pointer-based kernel argument model close to the CUDA/ROCm model and
+avoids per-kernel descriptor-set layout changes in the first phase.
+
+If buffer device addresses are unavailable on a target device, a later
+phase can add a descriptor-set/push-constant ABI in which the compiler
+emits resource bindings and the runtime binds storage buffers and
+scalars before dispatch.  The choice of ABI should be hidden from
+Chapel programs and selected during compilation/runtime capability
+negotiation.
+
+Runtime implementation
+~~~~~~~~~~~~~~~~~~~~~~
+
+A new backend would live under ``runtime/src/gpu/vulkan`` and implement
+the existing GPU runtime interface (``chpl_gpu_impl_*``) using Vulkan:
+
+* Vulkan instance, physical-device/queue discovery, logical device,
+  command pools, descriptor pools (if needed), and pipeline cache;
+* SPIR-V module loading, compute pipeline creation, specialization
+  constants for block size/other parameters, and dispatch recording;
+* per-task command buffers and synchronization so Chapel's existing
+  per-task stream semantics can be preserved, including fences,
+  timelines/semaphores, and host synchronization on transfers/exit;
+* device memory management for the ``array_on_device`` strategy:
+  memory-type selection, device-local allocations, host-visible
+  staging memory, buffer copies, and buffer lifetime tracking;
+* an emulation or documented restriction for the
+  ``unified_memory`` strategy, since Vulkan has no direct cross-vendor
+  equivalent of CUDA managed memory;
+* support for the Chapel GPU diagnostics counters, verbose kernel
+  tracing, and actionable error reporting for unsupported features,
+  allocation failures, and validation issues;
+* optional multi-GPU support via multiple Vulkan physical devices and
+  device-to-device copies; peer-to-peer features such as NVLink are
+  explicitly out of scope for the initial implementation.
+
+The runtime must create and own its Vulkan instance, logical device,
+queues, and pipeline state; an application-owned interop library is
+not sufficient for Chapel's standalone executables.  Validation-layer
+and software-Vulkan testing should be part of the backend's
+development workflow from the first prototype.
+
+Memory model and synchronization
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Chapel GPU kernels currently rely on CUDA/ROCm execution and memory
+model assumptions.  The Vulkan backend must define how these map to
+Vulkan:
+
+* commands are recorded in command buffers and synchronized with
+  barriers/fences per transfer and kernel launch;
+* shared-memory barriers map to Vulkan execution/memory barriers;
+* atomics and subgroup operations use SPIR-V capabilities supported
+  by the selected device, with a capability check at startup;
+* warp-size assumptions must be audited and replaced by Vulkan
+  subgroup-size queries where Chapel currently assumes a fixed warp
+  size;
+* bounds checks remain disabled in GPU builds as in the existing GPU
+  locale model.
+
+Testing and validation
+----------------------
+
+* **Software Vulkan CI:** run a growing subset of ``test/gpu/native``
+  on Mesa Lavapipe with Khronos Validation Layers and Synchronization
+  Validation, plus ``spirv-val`` on every generated module.
+* **Hardware verification:** AMD RADV (including Steam Deck), NVIDIA
+  proprietary Vulkan, Intel ANV, and Lavapipe, with VVL/SyncVal.
+* **Feature coverage:** vector add/scale, Jacobi/Stencil, Stream,
+  reductions/scans, shared memory and barriers, atomics, subgroup
+  operations, math functions, ``@assertOnGpu``, ``@gpu.assertEligible``,
+  ``@gpu.blockSize``, ``@gpu.itersPerThread``, ``GpuDiagnostics``,
+  multi-GPU copies, and error paths.
+* **Performance:** compare simple memory-bound kernels and reductions
+  against CUDA/ROCm and track regressions; document that vendor-tuned
+  math libraries are out of scope.
+* **Host/sanitizer:** existing CPU tests and ASan/UBSan host builds
+  must stay unaffected, and the Vulkan runtime should be tested with
+  ASan/UBSan where practical.
+
+Implementation plan
+-------------------
+
+1. **Prototype:** add ``CHPL_GPU=vulkan`` plumbing, emit a minimal
+   SPIR-V kernel through LLVM's SPIR-V backend, implement Vulkan
+   device init/buffer allocation/dispatch, and run a vector-add
+   ``foreach`` on Lavapipe and RADV.
+2. **MVP:** support ``array_on_device`` arrays and host/device copies,
+   ``foreach``/``forall``, basic math, reductions/scans,
+   ``@assertOnGpu``/``GpuDiagnostics``, and Lavapipe CI with VVL.
+3. **Hardening:** shared memory, barriers, atomics, subgroups,
+   block-size attributes, multi-GPU copies, optional descriptor-set
+   fallback, ``unified_memory`` behavior, performance tuning, and
+   documentation.
+
+Alternatives considered
+-----------------------
+
+* **Wrap Vulkan libraries through C interop (for example VkFFT):**
+  useful for host-side orchestration, but does not provide Chapel's
+  automatic loop-to-kernel compilation or automatic array movement.
+* **SPIR-V via the Khronos SPIRV-LLVM-Translator:** targets the OpenCL
+  ``Kernel`` flavor and physical pointers, not Vulkan shader
+  environments; LLVM's in-tree SPIR-V backend is the better fit.
+* **Intel Level Zero / SYCL / CHIP-SPV:** addresses Intel devices or
+  specific vendor stacks, but requires additional runtimes and does
+  not provide a single vendor-neutral Vulkan target.
+* **Keep CUDA and ROCm only:** preserves the status quo but leaves out
+  Intel, Vulkan-only systems, and CUDA/ROCm-free environments.
+
+Open questions and risks
+------------------------
+
+* Is ``VK_KHR_buffer_device_address`` available and performant enough
+  across the intended AMD/Intel/NVIDIA/Lavapipe targets, or should the
+  initial ABI use descriptor sets?
+* How mature is LLVM's SPIR-V Vulkan shader backend for Chapel's
+  outlined kernels, particularly structurization, optimization, and
+  debug information?
+* What is the right fallback for device math functions and atomics
+  that are not available on all Vulkan devices?
+* How should Chapel's warp-size assumptions map to Vulkan subgroup
+  sizes?
+* What are the semantics and performance expectations for
+  ``unified_memory`` without CUDA managed memory?
+* Should this live upstream as a ``CHPL_GPU`` backend, or start as an
+  external fork/experimental branch?  We welcome feedback on scope and
+  on whether a Vulkan backend fits the project's portability roadmap.
+
+References
+----------
+
+* Chapel GPU Programming technote (Chapel 2.11).
+* LLVM SPIR-V backend user guide (``llvm/docs/SPIRVUsage.md``).
+* Vulkan specification and ``VK_KHR_buffer_device_address``.
+* CHIP 17: GPU Programming Features; CHIP 22: Chapel GPU Language Support.
