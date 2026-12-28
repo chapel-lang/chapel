@@ -181,7 +181,7 @@ jobs:
         run: |
           echo "release=${BSD_CONFIG#freebsd-}" >> "$GITHUB_OUTPUT"
       - name: test ${{ matrix.bsd_config }} config ${{ matrix.config }}
-        uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b # v1.6.0
+        uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
         with:
           release: ${{ steps.release.outputs.release }}
           disable-cache: true
