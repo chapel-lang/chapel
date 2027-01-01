@@ -168,7 +168,7 @@ project = "Chapel Documentation"
 
 author_text = os.environ.get("CHPLDOC_AUTHOR", "")
 
-copyright_year = 2026
+copyright_year = 2027
 copyright = "{0}, {1}".format(copyright_year, author_text)
 
 
